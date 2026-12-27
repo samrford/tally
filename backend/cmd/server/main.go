@@ -55,6 +55,7 @@ func main() {
 	}
 
 	userKeysHandler := handlers.NewUserKeysHandler(db)
+	userSettingsHandler := handlers.NewUserSettingsHandler(db)
 	flowsHandler := handlers.NewFlowsHandler(db)
 
 	mux := http.NewServeMux()
@@ -66,6 +67,7 @@ func main() {
 
 	mux.HandleFunc("/v1/me", authed(handlers.HandleMe))
 	mux.HandleFunc("/v1/me/key", authed(userKeysHandler.HandleKey))
+	mux.HandleFunc("/v1/me/settings", authed(userSettingsHandler.HandleSettings))
 	mux.HandleFunc("/v1/flows", authed(flowsHandler.HandleCollection))
 	mux.HandleFunc("/v1/flows/", authed(flowsHandler.HandleByID))
 
