@@ -64,3 +64,20 @@ export function inputToAmount(text: string, currency: Currency): number {
   }
   return Math.round(value * 100)
 }
+
+// Converts between the two currencies at `idrPerGbp` rupiah to the pound.
+// Both are stored in 1/100 units, so the rate applies to them directly.
+export function convert(
+  amount: number,
+  from: Currency,
+  to: Currency,
+  idrPerGbp: number,
+): number {
+  if (from === to) {
+    return amount
+  }
+  if (from === 'GBP') {
+    return Math.round(amount * idrPerGbp)
+  }
+  return Math.round(amount / idrPerGbp)
+}

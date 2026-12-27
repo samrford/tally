@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   amountToInput,
+  convert,
   flowCurrency,
   formatMoney,
   formatMoneyRounded,
@@ -60,5 +61,24 @@ describe('amount inputs', () => {
   it('reads IDR into whole rupiah', () => {
     expect(inputToAmount('1500000', 'IDR')).toBe(150_000_000)
     expect(inputToAmount('1500000.6', 'IDR')).toBe(150_000_100)
+  })
+})
+
+describe('convert', () => {
+  const idrPerGbp = 23543
+
+  it('leaves same-currency amounts alone', () => {
+    expect(convert(1250, 'GBP', 'GBP', idrPerGbp)).toBe(1250)
+    expect(convert(150_000_000, 'IDR', 'IDR', idrPerGbp)).toBe(150_000_000)
+  })
+
+  it('converts GBP to IDR', () => {
+    // £10 → Rp 235.430
+    expect(convert(1000, 'GBP', 'IDR', idrPerGbp)).toBe(23_543_000)
+  })
+
+  it('converts IDR to GBP, rounding to the penny', () => {
+    // Rp 1.500.000 → £63.71
+    expect(convert(150_000_000, 'IDR', 'GBP', idrPerGbp)).toBe(6371)
   })
 })
