@@ -1,0 +1,66 @@
+// Currencies Tally supports, and how their amounts are shown and typed.
+// Every amount is stored as an integer count of the currency's minor unit,
+// 1/100 of it as ISO 4217 defines: pence for GBP, sen for IDR. Rupiah are
+// always shown and entered as whole numbers.
+
+export const CURRENCIES = ['GBP', 'IDR'] as const
+export type Currency = (typeof CURRENCIES)[number]
+
+const SYMBOLS: Record<Currency, string> = {
+  GBP: '£',
+  IDR: 'Rp',
+}
+
+const FORMATTERS: Record<Currency, Intl.NumberFormat> = {
+  GBP: new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }),
+  IDR: new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }),
+}
+
+const ROUNDED_FORMATTERS: Record<Currency, Intl.NumberFormat> = {
+  GBP: new Intl.NumberFormat('en-GB', {
+    style: 'currency',
+    currency: 'GBP',
+    maximumFractionDigits: 0,
+  }),
+  IDR: FORMATTERS.IDR,
+}
+
+export function formatMoney(amount: number, currency: Currency): string {
+  return FORMATTERS[currency].format(amount / 100)
+}
+
+// Like formatMoney, without the pence. Rupiah have no decimals to drop.
+export function formatMoneyRounded(amount: number, currency: Currency): string {
+  return ROUNDED_FORMATTERS[currency].format(amount / 100)
+}
+
+export function currencySymbol(currency: Currency): string {
+  return SYMBOLS[currency]
+}
+
+// Entries saved before currencies existed have no currency field; they're all GBP.
+export function flowCurrency(flow: { currency?: Currency }): Currency {
+  return flow.currency ?? 'GBP'
+}
+
+// Text for an amount input: "12.50" for GBP, "1500000" for IDR.
+export function amountToInput(amount: number, currency: Currency): string {
+  if (currency === 'IDR') {
+    return String(Math.round(amount / 100))
+  }
+  return (amount / 100).toFixed(2)
+}
+
+// Amount input text to stored minor units. Rupiah round to whole numbers.
+export function inputToAmount(text: string, currency: Currency): number {
+  const value = parseFloat(text)
+  if (currency === 'IDR') {
+    return Math.round(value) * 100
+  }
+  return Math.round(value * 100)
+}

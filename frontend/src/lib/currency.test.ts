@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest'
+import {
+  amountToInput,
+  flowCurrency,
+  formatMoney,
+  formatMoneyRounded,
+  inputToAmount,
+} from './currency'
+
+// Intl puts a non-breaking space between "Rp" and the number.
+const NBSP = ' '
+
+describe('formatMoney', () => {
+  it('shows GBP with pence', () => {
+    expect(formatMoney(123456, 'GBP')).toBe('£1,234.56')
+  })
+
+  it('shows IDR as whole rupiah with dots for thousands', () => {
+    expect(formatMoney(150_000_000, 'IDR')).toBe(`Rp${NBSP}1.500.000`)
+  })
+
+  it('rounds IDR to the nearest rupiah', () => {
+    expect(formatMoney(150_000_060, 'IDR')).toBe(`Rp${NBSP}1.500.001`)
+  })
+})
+
+describe('formatMoneyRounded', () => {
+  it('drops the pence from GBP', () => {
+    expect(formatMoneyRounded(123456, 'GBP')).toBe('£1,235')
+  })
+
+  it('shows IDR the same as formatMoney', () => {
+    expect(formatMoneyRounded(150_000_000, 'IDR')).toBe(`Rp${NBSP}1.500.000`)
+  })
+})
+
+describe('flowCurrency', () => {
+  it('treats entries saved before currencies existed as GBP', () => {
+    expect(flowCurrency({})).toBe('GBP')
+  })
+
+  it("uses the entry's own currency", () => {
+    expect(flowCurrency({ currency: 'IDR' })).toBe('IDR')
+  })
+})
+
+describe('amount inputs', () => {
+  it('shows GBP with two decimals', () => {
+    expect(amountToInput(1250, 'GBP')).toBe('12.50')
+  })
+
+  it('shows IDR as whole rupiah', () => {
+    expect(amountToInput(150_000_000, 'IDR')).toBe('1500000')
+  })
+
+  it('reads GBP into pence', () => {
+    expect(inputToAmount('12.5', 'GBP')).toBe(1250)
+  })
+
+  it('reads IDR into whole rupiah', () => {
+    expect(inputToAmount('1500000', 'IDR')).toBe(150_000_000)
+    expect(inputToAmount('1500000.6', 'IDR')).toBe(150_000_100)
+  })
+})

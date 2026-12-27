@@ -1,23 +1,14 @@
 // Shared formatting helpers — keep currency display + date encoding
-// consistent across the app. All money is in pence (integer).
+// consistent across the app. Money is integer minor units (see currency.ts).
 
-const gbp = new Intl.NumberFormat('en-GB', {
-  style: 'currency',
-  currency: 'GBP',
-})
+import { formatMoney, formatMoneyRounded } from '@/lib/currency'
 
-const gbpRounded = new Intl.NumberFormat('en-GB', {
-  style: 'currency',
-  currency: 'GBP',
-  maximumFractionDigits: 0,
-})
-
-export const formatGBP = (pence: number): string => gbp.format(pence / 100)
+export const formatGBP = (pence: number): string => formatMoney(pence, 'GBP')
 
 // For places where decimals are noise (e.g. annual /yr labels next to a
 // monthly figure that already shows the precise amount).
 export const formatGBPRounded = (pence: number): string =>
-  gbpRounded.format(pence / 100)
+  formatMoneyRounded(pence, 'GBP')
 
 // Local-date YYYY-MM-DD for "today". Avoids UTC-vs-local off-by-one when
 // using ISO timestamps near midnight.

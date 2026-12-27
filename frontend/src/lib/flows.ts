@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { encryptJSON, decryptJSON } from '@/lib/crypto'
 import { apiFetch } from '@/lib/api'
+import type { Currency } from '@/lib/currency'
 
 // --- Direction --------------------------------------------------------------
 
@@ -51,7 +52,7 @@ export type DeductionType =
 
 export interface Deduction {
   name: string // 'Income Tax', 'NI Cat A', 'Pension 5%', etc.
-  amount: number // pence; positive value reduces gross
+  amount: number // minor units; positive value reduces gross
   type: DeductionType
 }
 
@@ -61,13 +62,14 @@ export interface RecurringPlain {
   kind: 'recurring'
   direction: FlowDirection
   name: string
-  amount: number // pence; per-occurrence baseline (gross, when direction='in')
+  amount: number // minor units; per-occurrence baseline (gross, when direction='in')
+  currency?: Currency // absent = GBP; read it with flowCurrency()
   category: Category
   frequency: Frequency
   startDate: string // YYYY-MM-DD
   endDate?: string // YYYY-MM-DD; absent = open-ended
   variable?: boolean
-  overrides?: Record<string, number> // 'YYYY-MM' → total pence for that month
+  overrides?: Record<string, number> // 'YYYY-MM' → total minor units for that month
   // Income-only fields below — future tax engine reads/derives these.
   deductions?: Deduction[]
   taxable?: boolean
@@ -77,7 +79,8 @@ export interface OneOffPlain {
   kind: 'one-off'
   direction: FlowDirection
   name: string
-  amount: number // pence (gross, when direction='in')
+  amount: number // minor units (gross, when direction='in')
+  currency?: Currency // absent = GBP; read it with flowCurrency()
   category: Category
   date: string // YYYY-MM-DD
   // Income-only fields.
