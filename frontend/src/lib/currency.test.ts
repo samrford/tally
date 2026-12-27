@@ -6,6 +6,7 @@ import {
   formatMoney,
   formatMoneyRounded,
   inputToAmount,
+  sumIn,
 } from './currency'
 
 // Intl puts a non-breaking space between "Rp" and the number.
@@ -80,5 +81,31 @@ describe('convert', () => {
   it('converts IDR to GBP, rounding to the penny', () => {
     // Rp 1.500.000 → £63.71
     expect(convert(150_000_000, 'IDR', 'GBP', idrPerGbp)).toBe(6371)
+  })
+})
+
+describe('sumIn', () => {
+  const idrPerGbp = 23543
+
+  it('adds same-currency amounts without needing a rate', () => {
+    const amounts = [
+      { amount: 1000, currency: 'GBP' as const },
+      { amount: 250, currency: 'GBP' as const },
+    ]
+    expect(sumIn('GBP', amounts, undefined)).toBe(1250)
+  })
+
+  it('converts the other currency before adding', () => {
+    // £10 (Rp 235.430) + Rp 1.500.000
+    const amounts = [
+      { amount: 1000, currency: 'GBP' as const },
+      { amount: 150_000_000, currency: 'IDR' as const },
+    ]
+    expect(sumIn('IDR', amounts, idrPerGbp)).toBe(173_543_000)
+  })
+
+  it('gives null when a conversion is needed but there is no rate', () => {
+    const amounts = [{ amount: 1000, currency: 'GBP' as const }]
+    expect(sumIn('IDR', amounts, undefined)).toBeNull()
   })
 })

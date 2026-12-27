@@ -81,3 +81,28 @@ export function convert(
   }
   return Math.round(amount / idrPerGbp)
 }
+
+export interface MoneyAmount {
+  amount: number
+  currency: Currency
+}
+
+// Adds up amounts in either currency, converted into `to`. Null when one
+// needs converting and there's no rate yet.
+export function sumIn(
+  to: Currency,
+  amounts: MoneyAmount[],
+  idrPerGbp: number | undefined,
+): number | null {
+  let total = 0
+  for (const { amount, currency } of amounts) {
+    if (currency === to) {
+      total += amount
+    } else if (idrPerGbp === undefined) {
+      return null
+    } else {
+      total += convert(amount, currency, to, idrPerGbp)
+    }
+  }
+  return total
+}

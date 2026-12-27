@@ -48,10 +48,12 @@ export function readStoredRate(): GbpIdrRate | undefined {
 }
 
 // Starts from the stored rate, if there is one, and refreshes it once it's
-// stale. A failed refresh leaves the stored rate in `data`.
-export function useGbpIdrRate() {
+// stale. A failed refresh leaves the stored rate in `data`. Only fetches
+// while `needed`, so someone who never mixes currencies never calls the API.
+export function useGbpIdrRate(needed: boolean) {
   return useQuery({
     queryKey: ['gbpIdrRate'],
+    enabled: needed,
     queryFn: async () => {
       const rate = await fetchGbpIdrRate()
       storeRate(rate)

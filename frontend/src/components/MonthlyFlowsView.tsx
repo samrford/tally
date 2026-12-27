@@ -27,6 +27,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { MonthPicker } from '@/components/MonthPicker'
+import { ConversionNote } from '@/components/ConversionNote'
 // Lazy-loaded so recharts (~140KB gzipped) doesn't block the route's first
 // paint — the chart only renders when there's data to show, which is a
 // natural place to spend the network round-trip.
@@ -52,6 +53,8 @@ import {
 } from '@/lib/flows'
 import { amountForMonth, isActiveInMonth } from '@/lib/occurrences'
 import { formatGBP } from '@/lib/format'
+import { flowCurrency } from '@/lib/currency'
+import { useTotalsInMainCurrency } from '@/lib/totals'
 
 function currentMonth(): string {
   const d = new Date()
@@ -152,25 +155,35 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
     .filter((o) => o.date.startsWith(selectedMonth))
     .sort((a, b) => a.date.localeCompare(b.date))
 
-  const recurringTotal = activeRecurring.reduce(
-    (sum, r) => sum + amountForMonth(r, selectedMonth).pence,
-    0,
-  )
-  const oneOffTotal = monthOneOffs.reduce((sum, o) => sum + o.amount, 0)
-  const monthlyTotal = recurringTotal + oneOffTotal
+  // This month's amounts, each in its own currency. Totals convert them into
+  // the main currency.
+  const recurringAmounts = activeRecurring.map((r) => ({
+    amount: amountForMonth(r, selectedMonth).pence,
+    currency: flowCurrency(r),
+    category: r.category,
+  }))
+  const oneOffAmounts = monthOneOffs.map((o) => ({
+    amount: o.amount,
+    currency: flowCurrency(o),
+    category: o.category,
+  }))
+  const allAmounts = [...recurringAmounts, ...oneOffAmounts]
+
+  const totals = useTotalsInMainCurrency(dek, allAmounts)
+  const recurringTotal = totals.totalIn(recurringAmounts)
+  const oneOffTotal = totals.totalIn(oneOffAmounts)
+  const monthlyTotal = totals.totalIn(allAmounts)
 
   // Per-category totals for the chart.
-  const categoryTotals = new Map<Category, number>()
-  const addCategory = (cat: Category, pence: number) => {
-    categoryTotals.set(cat, (categoryTotals.get(cat) ?? 0) + pence)
+  const categoryData: { category: Category; pence: number }[] = []
+  for (const category of new Set(allAmounts.map((a) => a.category))) {
+    const total = totals.totalIn(
+      allAmounts.filter((a) => a.category === category),
+    )
+    if (total !== null) {
+      categoryData.push({ category, pence: total })
+    }
   }
-  activeRecurring.forEach((r) =>
-    addCategory(r.category, amountForMonth(r, selectedMonth).pence),
-  )
-  monthOneOffs.forEach((o) => addCategory(o.category, o.amount))
-  const categoryData = Array.from(categoryTotals.entries()).map(
-    ([category, pence]) => ({ category, pence }),
-  )
 
   const editingRecurring =
     modal?.kind === 'edit-recurring'
@@ -256,13 +269,19 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 {prettyMonth(selectedMonth)} total
               </div>
               <div className="text-2xl font-bold tabular-nums">
-                {formatGBP(monthlyTotal)}
+                {totals.formatTotal(monthlyTotal)}
               </div>
+              {totals.needsRate && (
+                <ConversionNote
+                  rate={totals.rate.data}
+                  isError={totals.rate.isError}
+                />
+              )}
             </div>
           </CardContent>
         </Card>
 
-        {monthlyTotal > 0 && (
+        {monthlyTotal !== null && monthlyTotal > 0 && totals.mainCurrency && (
           <Card>
             <CardContent className="pt-6">
               <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-4">
@@ -273,6 +292,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                   data={categoryData}
                   total={monthlyTotal}
                   categories={categories}
+                  currency={totals.mainCurrency}
                 />
               </Suspense>
             </CardContent>
@@ -292,7 +312,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 Add recurring
               </Button>
               <span className="text-sm text-muted-foreground tabular-nums w-24 text-right">
-                {formatGBP(recurringTotal)}
+                {totals.formatTotal(recurringTotal)}
               </span>
             </div>
           </div>
@@ -334,7 +354,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 Add one-off
               </Button>
               <span className="text-sm text-muted-foreground tabular-nums w-24 text-right">
-                {formatGBP(oneOffTotal)}
+                {totals.formatTotal(oneOffTotal)}
               </span>
             </div>
           </div>
