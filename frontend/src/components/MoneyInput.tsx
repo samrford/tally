@@ -21,6 +21,7 @@ export function MoneyInput({
   currency,
   onCurrencyChange,
   allowZero,
+  currencyLocked = false,
 }: {
   id: string
   value: string
@@ -28,6 +29,7 @@ export function MoneyInput({
   currency: Currency
   onCurrencyChange: (currency: Currency) => void
   allowZero: boolean
+  currencyLocked?: boolean
 }) {
   const attrs = amountInputAttrs(currency)
   const smallest = currency === 'IDR' ? '1' : '0.01'
@@ -38,6 +40,7 @@ export function MoneyInput({
       <Select
         value={currency}
         onValueChange={(v) => onCurrencyChange(v as Currency)}
+        disabled={currencyLocked}
       >
         <SelectTrigger
           className="w-16 shrink-0 rounded-r-none border-r-0"
