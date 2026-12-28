@@ -15,6 +15,7 @@ import {
 } from '@/lib/crypto'
 import { apiFetch, ApiError } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
+import { DEV_AUTH } from '@/lib/devAuth'
 
 const SESSION_KEY = 'tally-dek'
 
@@ -82,10 +83,12 @@ export function KeystoreProvider({ children }: { children: ReactNode }) {
   const refreshKeyStatus = useCallback(async () => {
     setIsCheckingKey(true)
     try {
-      const { data } = await supabase.auth.getSession()
-      if (!data.session) {
-        setHasKeySetup(null)
-        return
+      if (!DEV_AUTH) {
+        const { data } = await supabase.auth.getSession()
+        if (!data.session) {
+          setHasKeySetup(null)
+          return
+        }
       }
       try {
         await fetchWrappedKey()
@@ -119,6 +122,13 @@ export function KeystoreProvider({ children }: { children: ReactNode }) {
   // Cached queries hold decrypted data, so they go with the DEK: the next
   // person to sign in on this device must never see them.
   useEffect(() => {
+    if (DEV_AUTH) {
+      // No Supabase auth event will arrive, so check for a key once this
+      // render is done, the way the event would trigger it.
+      void Promise.resolve().then(refreshKeyStatus)
+      return
+    }
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {

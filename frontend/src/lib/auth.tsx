@@ -8,6 +8,7 @@ import {
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { DEV_AUTH, DEV_USER } from '@/lib/devAuth'
 
 export interface AuthContextType {
   user: User | null
@@ -28,11 +29,15 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<User | null>(DEV_AUTH ? DEV_USER : null)
   const [session, setSession] = useState<Session | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!DEV_AUTH)
 
   useEffect(() => {
+    if (DEV_AUTH) {
+      return
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setUser(session?.user ?? null)
@@ -51,6 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
+    // Dev auth has no session to end, so signing out just locks.
+    if (DEV_AUTH) {
+      return
+    }
     await supabase.auth.signOut()
   }, [])
 
