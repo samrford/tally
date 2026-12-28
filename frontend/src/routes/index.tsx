@@ -113,7 +113,7 @@ function DashboardPage() {
       <PageBackdrop />
 
       <div className="max-w-5xl mx-auto space-y-8 relative">
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
               src="/tallylogotransp.png"
@@ -127,7 +127,7 @@ function DashboardPage() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 ml-auto">
             <MainCurrencyPicker />
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
