@@ -56,25 +56,27 @@ export function amountToInput(amount: number, currency: Currency): string {
   return (amount / 100).toFixed(2)
 }
 
-// Attributes for an amount <input>: whole rupiah, pounds to the penny.
+// Attributes for an amount <input>. Rupiah take step "any" so the browser
+// accepts them typed with thousands dots: step 1 refuses "12.500".
 export function amountInputAttrs(currency: Currency): {
   step: string
   inputMode: 'numeric' | 'decimal'
   placeholder: string
 } {
   if (currency === 'IDR') {
-    return { step: '1', inputMode: 'numeric', placeholder: '0' }
+    return { step: 'any', inputMode: 'numeric', placeholder: '0' }
   }
   return { step: '0.01', inputMode: 'decimal', placeholder: '0.00' }
 }
 
-// Amount input text to stored minor units. Rupiah round to whole numbers.
+// Amount input text to stored minor units. Rupiah are whole numbers, so a
+// "." in them is a thousands separator: "25.000" is Rp 25.000.
 export function inputToAmount(text: string, currency: Currency): number {
-  const value = parseFloat(text)
   if (currency === 'IDR') {
-    return Math.round(value) * 100
+    const rupiah = parseFloat(text.replaceAll('.', ''))
+    return Math.round(rupiah) * 100
   }
-  return Math.round(value * 100)
+  return Math.round(parseFloat(text) * 100)
 }
 
 // Converts between the two currencies at `idrPerGbp` rupiah to the pound.

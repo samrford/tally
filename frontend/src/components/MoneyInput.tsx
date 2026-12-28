@@ -30,7 +30,8 @@ export function MoneyInput({
   allowZero: boolean
 }) {
   const attrs = amountInputAttrs(currency)
-  const min = allowZero ? '0' : attrs.step
+  const smallest = currency === 'IDR' ? '1' : '0.01'
+  const min = allowZero ? '0' : smallest
 
   return (
     <div className="flex">

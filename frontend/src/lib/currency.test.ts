@@ -61,7 +61,12 @@ describe('amount inputs', () => {
 
   it('reads IDR into whole rupiah', () => {
     expect(inputToAmount('1500000', 'IDR')).toBe(150_000_000)
-    expect(inputToAmount('1500000.6', 'IDR')).toBe(150_000_100)
+  })
+
+  it('reads dots in IDR as thousands separators', () => {
+    expect(inputToAmount('25.000', 'IDR')).toBe(2_500_000)
+    expect(inputToAmount('12.500', 'IDR')).toBe(1_250_000)
+    expect(inputToAmount('1.500.000', 'IDR')).toBe(150_000_000)
   })
 })
 
