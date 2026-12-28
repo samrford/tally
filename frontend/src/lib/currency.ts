@@ -56,25 +56,50 @@ export function amountToInput(amount: number, currency: Currency): string {
   return (amount / 100).toFixed(2)
 }
 
-// Attributes for an amount <input>: whole rupiah, pounds to the penny.
-export function amountInputAttrs(currency: Currency): {
-  step: string
+// Whole rupiah as people type them: plain digits ("1500000") or with dots
+// between groups of three ("1.500.000"). No leading zero, so never zero.
+const RUPIAH_PATTERN = '[1-9][0-9]*|[1-9][0-9]{0,2}(\\.[0-9]{3})+'
+
+// Attributes for an amount <input>. Rupiah get a text input checked by
+// RUPIAH_PATTERN, because a number input empties "1.500.000".
+export function amountInputAttrs(
+  currency: Currency,
+  allowZero: boolean,
+): {
+  type: 'text' | 'number'
   inputMode: 'numeric' | 'decimal'
   placeholder: string
+  pattern?: string
+  title?: string
+  step?: string
+  min?: string
 } {
   if (currency === 'IDR') {
-    return { step: '1', inputMode: 'numeric', placeholder: '0' }
+    return {
+      type: 'text',
+      inputMode: 'numeric',
+      placeholder: '0',
+      pattern: allowZero ? `0|${RUPIAH_PATTERN}` : RUPIAH_PATTERN,
+      title: 'Whole rupiah, like 1500000 or 1.500.000',
+    }
   }
-  return { step: '0.01', inputMode: 'decimal', placeholder: '0.00' }
+  return {
+    type: 'number',
+    inputMode: 'decimal',
+    placeholder: '0.00',
+    step: '0.01',
+    min: allowZero ? '0' : '0.01',
+  }
 }
 
-// Amount input text to stored minor units. Rupiah round to whole numbers.
+// Amount input text to stored minor units. Rupiah are whole numbers, so a
+// "." in them is a thousands separator: "25.000" is Rp 25.000.
 export function inputToAmount(text: string, currency: Currency): number {
-  const value = parseFloat(text)
   if (currency === 'IDR') {
-    return Math.round(value) * 100
+    const rupiah = parseFloat(text.replaceAll('.', ''))
+    return Math.round(rupiah) * 100
   }
-  return Math.round(value * 100)
+  return Math.round(parseFloat(text) * 100)
 }
 
 // Converts between the two currencies at `idrPerGbp` rupiah to the pound.

@@ -94,6 +94,10 @@ export function RecurringForm({
   const [endDate, setEndDate] = useState(baseline.endDate)
   const [variable, setVariable] = useState(baseline.variable)
 
+  // A saved item keeps its currency: its amount covers past months and its
+  // overrides are in that currency, so switching would rewrite them.
+  const currencyLocked = initial !== undefined
+
   const isDirty =
     name !== baseline.name ||
     amount !== baseline.amount ||
@@ -155,6 +159,7 @@ export function RecurringForm({
             currency={currency}
             onCurrencyChange={setCurrency}
             allowZero
+            currencyLocked={currencyLocked}
           />
         </div>
         <div className="space-y-1">
@@ -176,6 +181,11 @@ export function RecurringForm({
           </Select>
         </div>
       </div>
+      {currencyLocked && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          To change currency, set an end date and add a new one.
+        </p>
+      )}
 
       <div className="space-y-1">
         <Label>{t.forms.repeatsEvery}</Label>

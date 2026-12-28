@@ -22,6 +22,7 @@ export function MoneyInput({
   currency,
   onCurrencyChange,
   allowZero,
+  currencyLocked = false,
 }: {
   id: string
   value: string
@@ -29,16 +30,16 @@ export function MoneyInput({
   currency: Currency
   onCurrencyChange: (currency: Currency) => void
   allowZero: boolean
+  currencyLocked?: boolean
 }) {
   const t = useT()
-  const attrs = amountInputAttrs(currency)
-  const min = allowZero ? '0' : attrs.step
 
   return (
     <div className="flex">
       <Select
         value={currency}
         onValueChange={(v) => onCurrencyChange(v as Currency)}
+        disabled={currencyLocked}
       >
         <SelectTrigger
           className="w-16 shrink-0 rounded-r-none border-r-0"
@@ -56,9 +57,7 @@ export function MoneyInput({
       </Select>
       <Input
         id={id}
-        type="number"
-        {...attrs}
-        min={min}
+        {...amountInputAttrs(currency, allowZero)}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         className="rounded-l-none"

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  amountInputAttrs,
   amountToInput,
   convert,
   flowCurrency,
@@ -61,7 +62,39 @@ describe('amount inputs', () => {
 
   it('reads IDR into whole rupiah', () => {
     expect(inputToAmount('1500000', 'IDR')).toBe(150_000_000)
-    expect(inputToAmount('1500000.6', 'IDR')).toBe(150_000_100)
+  })
+
+  it('reads dots in IDR as thousands separators', () => {
+    expect(inputToAmount('25.000', 'IDR')).toBe(2_500_000)
+    expect(inputToAmount('12.500', 'IDR')).toBe(1_250_000)
+    expect(inputToAmount('1.500.000', 'IDR')).toBe(150_000_000)
+  })
+})
+
+describe('rupiah input pattern', () => {
+  // Browsers test a pattern against the whole value, with the v flag.
+  function accepts(text: string, allowZero: boolean): boolean {
+    const { pattern } = amountInputAttrs('IDR', allowZero)
+    return new RegExp(`^(?:${pattern})$`, 'v').test(text)
+  }
+
+  it.each(['7', '1500000', '12.500', '25.000', '1.500.000'])(
+    'accepts %s',
+    (text) => {
+      expect(accepts(text, false)).toBe(true)
+    },
+  )
+
+  it.each(['1.5', '1.5000', '15.00', '1,500', '01.000', 'Rp 1.500'])(
+    'refuses %s',
+    (text) => {
+      expect(accepts(text, false)).toBe(false)
+    },
+  )
+
+  it('refuses zero unless zero is allowed', () => {
+    expect(accepts('0', false)).toBe(false)
+    expect(accepts('0', true)).toBe(true)
   })
 })
 
