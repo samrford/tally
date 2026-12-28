@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState, type FocusEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import {
@@ -603,14 +603,16 @@ function VariableAmountInput({
     override !== undefined ? amountToInput(override, currency) : '',
   )
 
-  const handleBlur = async () => {
+  const handleBlur = async (e: FocusEvent<HTMLInputElement>) => {
+    // Rupiah inputs are text, so only their pattern checks the format.
+    const badFormat = e.currentTarget.validity.patternMismatch
     const trimmed = value.trim()
     if (trimmed === '') {
       if (override !== undefined) await onCommit(null)
       return
     }
     const parsed = parseFloat(trimmed)
-    if (Number.isNaN(parsed) || parsed < 0) {
+    if (Number.isNaN(parsed) || parsed < 0 || badFormat) {
       setValue(override !== undefined ? amountToInput(override, currency) : '')
       return
     }
@@ -620,9 +622,7 @@ function VariableAmountInput({
 
   return (
     <Input
-      type="number"
-      {...amountInputAttrs(currency)}
-      min="0"
+      {...amountInputAttrs(currency, true)}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={handleBlur}

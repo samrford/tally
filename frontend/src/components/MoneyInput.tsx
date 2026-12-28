@@ -31,10 +31,6 @@ export function MoneyInput({
   allowZero: boolean
   currencyLocked?: boolean
 }) {
-  const attrs = amountInputAttrs(currency)
-  const smallest = currency === 'IDR' ? '1' : '0.01'
-  const min = allowZero ? '0' : smallest
-
   return (
     <div className="flex">
       <Select
@@ -58,9 +54,7 @@ export function MoneyInput({
       </Select>
       <Input
         id={id}
-        type="number"
-        {...attrs}
-        min={min}
+        {...amountInputAttrs(currency, allowZero)}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         className="rounded-l-none"
