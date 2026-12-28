@@ -95,3 +95,19 @@
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 }
+
+@layer utilities {
+  /* An outline in the card colour, so text stays readable where it spills
+     over coloured chart slices: dark in dark mode, light in light mode. */
+  .text-outline {
+    text-shadow:
+      -2px -2px 0 hsl(var(--card)),
+      0 -2px 0 hsl(var(--card)),
+      2px -2px 0 hsl(var(--card)),
+      -2px 0 0 hsl(var(--card)),
+      2px 0 0 hsl(var(--card)),
+      -2px 2px 0 hsl(var(--card)),
+      0 2px 0 hsl(var(--card)),
+      2px 2px 0 hsl(var(--card));
+  }
+}

@@ -108,7 +108,7 @@ export function CategoryPieChart({
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
             Total
           </div>
-          <div className="text-xl font-bold tabular-nums">
+          <div className="text-xl font-bold tabular-nums text-outline">
             {formatMoney(total, currency)}
           </div>
         </div>
