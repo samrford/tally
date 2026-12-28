@@ -13,9 +13,11 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { PageBackdrop } from '@/components/PageBackdrop'
 import { generateAndWrapDek } from '@/lib/crypto'
 import { postWrappedKey, useKeystore } from '@/lib/keystore'
+import { useT } from '@/lib/language'
 
 export const Route = createFileRoute('/setup-passphrase')({
   beforeLoad: ({ context }) => {
@@ -32,6 +34,7 @@ const MIN_LENGTH = 8
 function SetupPassphrasePage() {
   const navigate = useNavigate()
   const keystore = useKeystore()
+  const t = useT()
   const [passphrase, setPassphrase] = useState('')
   const [confirm, setConfirm] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -40,11 +43,11 @@ function SetupPassphrasePage() {
     e.preventDefault()
 
     if (passphrase.length < MIN_LENGTH) {
-      toast.error(`Passphrase must be at least ${MIN_LENGTH} characters`)
+      toast.error(t.setupPassphrase.tooShort(MIN_LENGTH))
       return
     }
     if (passphrase !== confirm) {
-      toast.error('Passphrases do not match')
+      toast.error(t.setupPassphrase.mismatch)
       return
     }
 
@@ -56,7 +59,7 @@ function SetupPassphrasePage() {
       navigate({ to: '/' })
     } catch (err) {
       console.error('[setup-passphrase]', err)
-      toast.error('Could not save passphrase. Please try again.')
+      toast.error(t.setupPassphrase.saveFailed)
       setIsLoading(false)
     }
   }
@@ -65,7 +68,8 @@ function SetupPassphrasePage() {
     <main className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       <PageBackdrop variant="auth" />
 
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute top-4 right-4 z-10 flex gap-2">
+        <LanguagePicker />
         <ThemeToggle />
       </div>
 
@@ -77,11 +81,10 @@ function SetupPassphrasePage() {
             </div>
           </div>
           <CardTitle className="text-2xl text-center">
-            Set your data passphrase
+            {t.setupPassphrase.title}
           </CardTitle>
           <CardDescription className="text-center">
-            This encrypts everything you put into Tally. It is separate from
-            your login.
+            {t.setupPassphrase.description}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -89,37 +92,40 @@ function SetupPassphrasePage() {
             <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
             <div>
               <p className="font-medium text-destructive">
-                Write this down somewhere safe.
+                {t.setupPassphrase.warningTitle}
               </p>
               <p className="text-muted-foreground mt-1">
-                If you forget it, your data cannot be recovered - your data is encrypted end to end, meaning not even the developers can access it. 
-                There is no reset.
+                {t.setupPassphrase.warningBody}
               </p>
             </div>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="passphrase">Passphrase</Label>
+              <Label htmlFor="passphrase">
+                {t.setupPassphrase.passphrase}
+              </Label>
               <Input
                 id="passphrase"
                 type="password"
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
-                placeholder="At least 8 characters"
+                placeholder={t.setupPassphrase.passphrasePlaceholder(
+                  MIN_LENGTH,
+                )}
                 required
                 minLength={MIN_LENGTH}
                 autoComplete="new-password"
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="confirm">Confirm passphrase</Label>
+              <Label htmlFor="confirm">{t.setupPassphrase.confirm}</Label>
               <Input
                 id="confirm"
                 type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                placeholder="Type it again"
+                placeholder={t.setupPassphrase.confirmPlaceholder}
                 required
                 minLength={MIN_LENGTH}
                 autoComplete="new-password"
@@ -127,7 +133,7 @@ function SetupPassphrasePage() {
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Continue
+              {t.setupPassphrase.submit}
             </Button>
           </form>
         </CardContent>

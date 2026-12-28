@@ -1,8 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import type { AuthError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { safeNext } from '@/lib/routeGuards'
+import { useT } from '@/lib/language'
+import { authErrorMessage } from '@/lib/authErrors'
 
 export const Route = createFileRoute('/auth/callback')({
   validateSearch: (search): { next?: string } => ({
@@ -15,7 +18,9 @@ function AuthCallbackPage() {
   const navigate = useNavigate()
   const { next } = Route.useSearch()
   const target = next ?? '/'
-  const [error, setError] = useState<string | null>(null)
+  const t = useT()
+  // What went wrong. It becomes text only when shown, in the UI language.
+  const [error, setError] = useState<AuthError | 'timeout' | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -39,7 +44,7 @@ function AuthCallbackPage() {
       })
       if (cancelled) return
       if (error) {
-        setError(error.message)
+        setError(error)
         return
       }
       if (data.session) {
@@ -50,11 +55,7 @@ function AuthCallbackPage() {
     // Hard timeout so we don't spin forever — surface a useful error instead.
     const timer = window.setTimeout(() => {
       if (cancelled) return
-      setError(
-        'Session never established. Most likely cause: the redirect URL ' +
-          'isn’t in Supabase’s allow-list, or cookies on .samford.uk aren’t ' +
-          'being set. Check the browser console + Application > Cookies tab.',
-      )
+      setError('timeout')
     }, 8000)
 
     return () => {
@@ -69,14 +70,18 @@ function AuthCallbackPage() {
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="max-w-md text-center space-y-3">
           <p className="text-destructive font-semibold">
-            Sign-in didn’t complete
+            {t.authCallback.failed}
           </p>
-          <p className="text-sm text-muted-foreground">{error}</p>
+          <p className="text-sm text-muted-foreground">
+            {error === 'timeout'
+              ? t.authCallback.timeout
+              : authErrorMessage(error, t.authErrors)}
+          </p>
           <button
             onClick={() => navigate({ to: '/login' })}
             className="text-primary underline text-sm"
           >
-            Back to login
+            {t.authCallback.backToLogin}
           </button>
         </div>
       </div>

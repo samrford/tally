@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { formatGBPRounded } from '@/lib/format'
+import { useT } from '@/lib/language'
 import type { OtherDeduction } from '@/lib/uk-tax'
 
 interface InputsProps {
@@ -35,12 +36,13 @@ export function TaxCalculatorInputs({
   monthlyPension,
   pensionPct,
 }: InputsProps) {
+  const t = useT()
   const hasInput = monthlyGross > 0
   return (
     <Card>
       <CardContent className="pt-6 space-y-5">
         <div className="space-y-1">
-          <Label htmlFor="gross">Annual gross salary</Label>
+          <Label htmlFor="gross">{t.taxCalc.annualGross}</Label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
               £
@@ -60,7 +62,9 @@ export function TaxCalculatorInputs({
           </div>
           {hasInput && (
             <p className="text-xs text-muted-foreground pt-0.5">
-              {formatGBPRounded(monthlyGross)}/month before any deductions
+              {t.taxCalc.perMonthBeforeDeductions(
+                formatGBPRounded(monthlyGross),
+              )}
             </p>
           )}
         </div>
@@ -68,7 +72,7 @@ export function TaxCalculatorInputs({
         <div className="space-y-1">
           <Label htmlFor="pension" className="flex items-center gap-1.5">
             <PiggyBank className="h-3.5 w-3.5 text-primary" />
-            Pension salary sacrifice
+            {t.taxCalc.pensionSacrifice}
           </Label>
           <div className="relative">
             <Input
@@ -89,8 +93,7 @@ export function TaxCalculatorInputs({
           </div>
           {pensionPct > 0 && hasInput && (
             <p className="text-xs text-muted-foreground pt-0.5">
-              {formatGBPRounded(monthlyPension)}/month from your gross before
-              tax + NI
+              {t.taxCalc.perMonthFromGross(formatGBPRounded(monthlyPension))}
             </p>
           )}
         </div>
@@ -99,7 +102,7 @@ export function TaxCalculatorInputs({
           <div className="flex items-center justify-between">
             <Label className="flex items-center gap-1.5">
               <Receipt className="h-3.5 w-3.5 text-primary" />
-              Other deductions
+              {t.taxCalc.otherDeductions}
             </Label>
             <Button
               type="button"
@@ -109,13 +112,12 @@ export function TaxCalculatorInputs({
               className="h-7 px-2 text-xs"
             >
               <Plus className="h-3 w-3 mr-1" />
-              Add
+              {t.common.add}
             </Button>
           </div>
           {other.length === 0 ? (
             <p className="text-xs text-muted-foreground italic">
-              Optional — add things like cycle-to-work, share scheme, private
-              health, gym…
+              {t.taxCalc.otherDeductionsHint}
             </p>
           ) : (
             <div className="space-y-2">
@@ -144,6 +146,7 @@ function OtherDeductionRow({
   onChange: (patch: Partial<OtherDeduction>) => void
   onRemove: () => void
 }) {
+  const t = useT()
   const monthlyInput =
     deduction.monthly === 0 ? '' : (deduction.monthly / 100).toFixed(2)
   return (
@@ -152,7 +155,7 @@ function OtherDeductionRow({
         <Input
           value={deduction.name}
           onChange={(e) => onChange({ name: e.target.value })}
-          placeholder="Cycle to work"
+          placeholder={t.taxCalc.deductionNamePlaceholder}
           className="flex-1 h-9"
         />
         <div className="relative w-28">
@@ -173,7 +176,7 @@ function OtherDeductionRow({
             }}
             placeholder="0.00"
             className="pl-6 h-9 tabular-nums"
-            aria-label="Monthly amount"
+            aria-label={t.taxCalc.monthlyAmount}
           />
         </div>
         <Button
@@ -182,7 +185,7 @@ function OtherDeductionRow({
           size="icon"
           onClick={onRemove}
           className="h-9 w-9 text-muted-foreground hover:text-destructive shrink-0"
-          aria-label="Remove deduction"
+          aria-label={t.taxCalc.removeDeduction}
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -198,7 +201,7 @@ function OtherDeductionRow({
               : 'border-transparent text-muted-foreground hover:bg-muted',
           )}
         >
-          Pre-tax (salary sacrifice)
+          {t.taxCalc.preTax}
         </button>
         <button
           type="button"
@@ -210,7 +213,7 @@ function OtherDeductionRow({
               : 'border-transparent text-muted-foreground hover:bg-muted',
           )}
         >
-          Post-tax
+          {t.taxCalc.postTax}
         </button>
       </div>
     </div>

@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/chart'
 import type { Category } from '@/lib/flows'
 import { formatMoney, type Currency } from '@/lib/currency'
+import { useT } from '@/lib/language'
 
 const colorForIndex = (i: number) => `hsl(var(--chart-${(i % 7) + 1}))`
 
@@ -24,12 +25,13 @@ export function CategoryPieChart({
   categories,
   currency,
 }: CategoryPieChartProps) {
+  const t = useT()
   const filtered = data.filter((d) => d.pence > 0)
 
   if (filtered.length === 0) {
     return (
       <p className="text-muted-foreground text-center py-12 text-sm">
-        Nothing to chart yet.
+        {t.chart.empty}
       </p>
     )
   }
@@ -44,7 +46,7 @@ export function CategoryPieChart({
     categories.map((cat, i) => [
       cat,
       {
-        label: cat[0].toUpperCase() + cat.slice(1),
+        label: t.categories[cat],
         color: colorForIndex(i),
       },
     ]),
@@ -83,7 +85,7 @@ export function CategoryPieChart({
                           className="size-2.5 rounded-sm shrink-0"
                           style={{ background: fill }}
                         />
-                        <span className="capitalize">{String(name)}</span>
+                        <span>{t.categories[name as Category]}</span>
                         <span className="ml-auto font-mono tabular-nums">
                           {formatMoney(pence, currency)} · {pct.toFixed(0)}%
                         </span>
@@ -106,7 +108,7 @@ export function CategoryPieChart({
         </ChartContainer>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Total
+            {t.chart.total}
           </div>
           <div className="text-xl font-bold tabular-nums text-outline">
             {formatMoney(total, currency)}
@@ -123,8 +125,8 @@ export function CategoryPieChart({
                 className="size-3 rounded-sm shrink-0"
                 style={{ background: d.fill }}
               />
-              <div className="capitalize flex-1 min-w-0 truncate">
-                {d.category}
+              <div className="flex-1 min-w-0 truncate">
+                {t.categories[d.category]}
               </div>
               <div className="tabular-nums font-medium">
                 {formatMoney(d.pence, currency)}

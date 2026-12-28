@@ -26,6 +26,7 @@ import {
 import { todayISO } from '@/lib/format'
 import { amountToInput, inputToAmount, type Currency } from '@/lib/currency'
 import { MoneyInput } from '@/components/MoneyInput'
+import { useT } from '@/lib/language'
 
 export interface RecurringFormValues {
   name: string
@@ -61,10 +62,12 @@ export function RecurringForm({
   categories,
   onSubmit,
   onCancel,
-  submitLabel = 'Add',
-  cancelLabel = 'Cancel',
+  submitLabel,
+  cancelLabel,
   isLoading,
 }: Props) {
+  const t = useT()
+
   // Capture initial values once so dirty checks have a stable baseline.
   const baseline = useMemo(
     () => ({
@@ -129,12 +132,12 @@ export function RecurringForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        <Label htmlFor="rec-name">Name</Label>
+        <Label htmlFor="rec-name">{t.forms.name}</Label>
         <Input
           id="rec-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Netflix, Council tax…"
+          placeholder={t.forms.recurringNamePlaceholder}
           autoFocus
           required
         />
@@ -143,7 +146,7 @@ export function RecurringForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label htmlFor="rec-amount">
-            {variable ? 'Baseline estimate' : 'Amount'}
+            {variable ? t.forms.baselineEstimate : t.forms.amount}
           </Label>
           <MoneyInput
             id="rec-amount"
@@ -155,18 +158,18 @@ export function RecurringForm({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="rec-category">Category</Label>
+          <Label htmlFor="rec-category">{t.forms.category}</Label>
           <Select
             value={category}
             onValueChange={(v) => setCategory(v as Category)}
           >
-            <SelectTrigger id="rec-category" className="capitalize">
+            <SelectTrigger id="rec-category">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {categories.map((c) => (
-                <SelectItem key={c} value={c} className="capitalize">
-                  {c}
+                <SelectItem key={c} value={c}>
+                  {t.categories[c]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -175,7 +178,7 @@ export function RecurringForm({
       </div>
 
       <div className="space-y-1">
-        <Label>Repeats every</Label>
+        <Label>{t.forms.repeatsEvery}</Label>
         <div className="flex gap-2">
           <Input
             type="number"
@@ -184,19 +187,19 @@ export function RecurringForm({
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
             className="w-24"
-            aria-label="Period"
+            aria-label={t.forms.period}
             required
           />
           <Select
             value={unit}
             onValueChange={(v) => setUnit(v as FrequencyUnit)}
           >
-            <SelectTrigger aria-label="Unit" className="flex-1">
+            <SelectTrigger aria-label={t.forms.unit} className="flex-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="week">Weeks</SelectItem>
-              <SelectItem value="month">Months</SelectItem>
+              <SelectItem value="week">{t.forms.weeks}</SelectItem>
+              <SelectItem value="month">{t.forms.months}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -204,7 +207,7 @@ export function RecurringForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="rec-start">Start date</Label>
+          <Label htmlFor="rec-start">{t.forms.startDate}</Label>
           <DatePicker
             id="rec-start"
             value={startDate}
@@ -212,13 +215,13 @@ export function RecurringForm({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="rec-end">End date (optional)</Label>
+          <Label htmlFor="rec-end">{t.forms.endDate}</Label>
           <DatePicker
             id="rec-end"
             value={endDate}
             onChange={setEndDate}
             optional
-            placeholder="No end"
+            placeholder={t.forms.noEnd}
             disabled={
               startDateObj
                 ? (date) => date < startDateObj
@@ -237,17 +240,17 @@ export function RecurringForm({
           className="h-4 w-4 rounded border-input accent-primary cursor-pointer"
         />
         <Label htmlFor="rec-variable" className="cursor-pointer text-sm">
-          Variable amount (set per month)
+          {t.forms.variable}
         </Label>
       </div>
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
-          {cancelLabel}
+          {cancelLabel ?? t.common.cancel}
         </Button>
         <Button type="submit" disabled={isLoading}>
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {submitLabel}
+          {submitLabel ?? t.common.add}
         </Button>
       </DialogFooter>
     </form>

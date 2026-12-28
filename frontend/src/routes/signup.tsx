@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { PageBackdrop } from '@/components/PageBackdrop'
 import {
   GoogleIcon,
@@ -24,6 +25,8 @@ import {
   GithubIcon,
 } from '@/components/OAuthIcons'
 import { supabase } from '@/lib/supabase'
+import { useT } from '@/lib/language'
+import { authErrorMessage } from '@/lib/authErrors'
 
 export const Route = createFileRoute('/signup')({
   beforeLoad: ({ context }) => {
@@ -37,6 +40,7 @@ export const Route = createFileRoute('/signup')({
 type Provider = 'google' | 'discord' | 'github'
 
 function SignupPage() {
+  const t = useT()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -56,7 +60,7 @@ function SignupPage() {
     })
 
     if (error) {
-      toast.error(error.message)
+      toast.error(authErrorMessage(error, t.authErrors))
       setIsLoading(false)
       return
     }
@@ -76,7 +80,7 @@ function SignupPage() {
     })
 
     if (error) {
-      toast.error(error.message)
+      toast.error(authErrorMessage(error, t.authErrors))
       setSocialLoading(null)
     }
   }
@@ -85,7 +89,8 @@ function SignupPage() {
     <main className="min-h-screen flex flex-col items-center justify-center gap-6 p-4 relative overflow-hidden">
       <PageBackdrop variant="auth" />
 
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute top-4 right-4 z-10 flex gap-2">
+        <LanguagePicker />
         <ThemeToggle />
       </div>
 
@@ -98,12 +103,12 @@ function SignupPage() {
       <Card className="w-full max-w-md relative z-10">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl text-center">
-            {submitted ? 'Check your email' : 'Create your account'}
+            {submitted ? t.signup.checkEmailTitle : t.signup.title}
           </CardTitle>
           <CardDescription className="text-center">
             {submitted
-              ? `We've sent a confirmation link to ${email}.`
-              : 'Get started in seconds'}
+              ? t.signup.checkEmailDescription(email)
+              : t.signup.description}
           </CardDescription>
         </CardHeader>
         {!submitted && (
@@ -120,7 +125,7 @@ function SignupPage() {
                 ) : (
                   <GoogleIcon className="mr-2 h-4 w-4" />
                 )}
-                Continue with Google
+                {t.authForm.continueWith('Google')}
               </Button>
               <Button
                 variant="outline"
@@ -133,7 +138,7 @@ function SignupPage() {
                 ) : (
                   <DiscordIcon className="mr-2 h-4 w-4" />
                 )}
-                Continue with Discord
+                {t.authForm.continueWith('Discord')}
               </Button>
               <Button
                 variant="outline"
@@ -146,7 +151,7 @@ function SignupPage() {
                 ) : (
                   <GithubIcon className="mr-2 h-4 w-4" />
                 )}
-                Continue with GitHub
+                {t.authForm.continueWith('GitHub')}
               </Button>
             </div>
 
@@ -156,14 +161,14 @@ function SignupPage() {
               </div>
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-card px-2 text-muted-foreground">
-                  Or with email
+                  {t.authForm.orWithEmail}
                 </span>
               </div>
             </div>
 
             <form onSubmit={handleEmailSignup} className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t.authForm.email}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -171,14 +176,14 @@ function SignupPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t.authForm.emailPlaceholder}
                     required
                     className="pl-9"
                   />
                 </div>
               </div>
               <div className="space-y-1">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t.authForm.password}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -195,14 +200,14 @@ function SignupPage() {
               </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Create account
+                {t.signup.submit}
               </Button>
             </form>
 
             <p className="text-center text-sm text-muted-foreground">
-              Already have an account?{' '}
+              {t.signup.haveAccount}{' '}
               <Link to="/login" className="text-primary hover:underline">
-                Sign in
+                {t.signup.signIn}
               </Link>
             </p>
           </CardContent>

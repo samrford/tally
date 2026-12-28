@@ -12,10 +12,12 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { PageBackdrop } from '@/components/PageBackdrop'
 import { unwrapDek } from '@/lib/crypto'
 import { useKeystore } from '@/lib/keystore'
 import { safeNext } from '@/lib/routeGuards'
+import { useT } from '@/lib/language'
 
 export const Route = createFileRoute('/unlock')({
   validateSearch: (search): { next?: string } => ({
@@ -39,14 +41,15 @@ function UnlockPage() {
   const navigate = useNavigate()
   const keystore = useKeystore()
   const { next } = Route.useSearch()
+  const t = useT()
   const [passphrase, setPassphrase] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [wrongPassphrase, setWrongPassphrase] = useState(false)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-    setError(null)
+    setWrongPassphrase(false)
 
     try {
       const wrapped = await keystore.fetchWrappedKey()
@@ -56,7 +59,7 @@ function UnlockPage() {
     } catch (err) {
       // AES-GCM auth tag mismatch on wrong passphrase throws here
       console.error('[unlock]', err)
-      setError('Wrong passphrase. Try again.')
+      setWrongPassphrase(true)
       setIsLoading(false)
     }
   }
@@ -65,7 +68,8 @@ function UnlockPage() {
     <main className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
       <PageBackdrop variant="auth" />
 
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute top-4 right-4 z-10 flex gap-2">
+        <LanguagePicker />
         <ThemeToggle />
       </div>
 
@@ -76,15 +80,17 @@ function UnlockPage() {
               <Lock className="h-6 w-6 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-2xl text-center">Unlock Tally</CardTitle>
+          <CardTitle className="text-2xl text-center">
+            {t.unlock.title}
+          </CardTitle>
           <CardDescription className="text-center">
-            Enter your data passphrase to view your finances.
+            {t.unlock.description}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="space-y-1">
-              <Label htmlFor="passphrase">Passphrase</Label>
+              <Label htmlFor="passphrase">{t.unlock.passphrase}</Label>
               <Input
                 id="passphrase"
                 type="password"
@@ -94,13 +100,15 @@ function UnlockPage() {
                 autoComplete="current-password"
                 autoFocus
               />
-              {error && (
-                <p className="text-sm text-destructive mt-1">{error}</p>
+              {wrongPassphrase && (
+                <p className="text-sm text-destructive mt-1">
+                  {t.unlock.wrongPassphrase}
+                </p>
               )}
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Unlock
+              {t.unlock.submit}
             </Button>
           </form>
         </CardContent>

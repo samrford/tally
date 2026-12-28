@@ -12,6 +12,7 @@ import {
   currencySymbol,
   type Currency,
 } from '@/lib/currency'
+import { useT } from '@/lib/language'
 
 // An amount input with its currency picker in front of it.
 export function MoneyInput({
@@ -29,6 +30,7 @@ export function MoneyInput({
   onCurrencyChange: (currency: Currency) => void
   allowZero: boolean
 }) {
+  const t = useT()
   const attrs = amountInputAttrs(currency)
   const min = allowZero ? '0' : attrs.step
 
@@ -40,7 +42,7 @@ export function MoneyInput({
       >
         <SelectTrigger
           className="w-16 shrink-0 rounded-r-none border-r-0"
-          aria-label="Currency"
+          aria-label={t.currency.currency}
         >
           <SelectValue />
         </SelectTrigger>

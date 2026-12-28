@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { format } from 'date-fns'
 import { Calendar as CalendarIcon, X } from 'lucide-react'
+import { id as indonesianCalendar } from 'react-day-picker/locale'
 
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/format'
+import { useLanguage, useT, type Language } from '@/lib/language'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -16,6 +18,17 @@ import {
 function parseLocalISO(s: string): Date {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)
+}
+
+// The calendar's locale for each UI language: month and day names, the
+// first day of the week, and its screen-reader labels. English keeps the
+// default.
+const CALENDAR_LOCALES: Record<
+  Language,
+  typeof indonesianCalendar | undefined
+> = {
+  en: undefined,
+  id: indonesianCalendar,
 }
 
 function formatLocalISO(d: Date): string {
@@ -39,13 +52,15 @@ interface DatePickerProps {
 export function DatePicker({
   value,
   onChange,
-  placeholder = 'Pick a date',
+  placeholder,
   optional,
   disabled,
   id,
   className,
   ariaLabel,
 }: DatePickerProps) {
+  const { language } = useLanguage()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const selected = value ? parseLocalISO(value) : undefined
 
@@ -65,13 +80,15 @@ export function DatePicker({
         >
           <CalendarIcon className="mr-2 h-4 w-4 opacity-60 shrink-0" />
           <span className="flex-1 truncate">
-            {selected ? format(selected, 'd MMM yyyy') : placeholder}
+            {value
+              ? formatDate(value, language)
+              : (placeholder ?? t.datePicker.placeholder)}
           </span>
           {optional && value && (
             <span
               role="button"
               tabIndex={0}
-              aria-label="Clear date"
+              aria-label={t.datePicker.clear}
               className="ml-1 -mr-1 inline-flex items-center justify-center size-5 rounded-sm opacity-60 hover:opacity-100 hover:bg-accent"
               onClick={(e) => {
                 e.preventDefault()
@@ -105,6 +122,7 @@ export function DatePicker({
           }}
           disabled={disabled}
           defaultMonth={selected}
+          locale={CALENDAR_LOCALES[language]}
           autoFocus
         />
       </PopoverContent>

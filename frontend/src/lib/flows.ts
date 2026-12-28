@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { encryptJSON, decryptJSON } from '@/lib/crypto'
 import { apiFetch } from '@/lib/api'
 import type { Currency } from '@/lib/currency'
+import type { Messages } from '@/i18n/en'
 
 // --- Direction --------------------------------------------------------------
 
@@ -184,15 +185,19 @@ export function useDeleteFlow() {
 
 // --- Display helpers --------------------------------------------------------
 
-export function frequencyLabel(f: Frequency): string {
+// `words` is the UI language's frequency text (t.frequency).
+export function frequencyLabel(
+  f: Frequency,
+  words: Messages['frequency'],
+): string {
   if (f.unit === 'week') {
-    if (f.period === 1) return 'Weekly'
-    if (f.period === 2) return 'Fortnightly'
-    return `Every ${f.period} weeks`
+    if (f.period === 1) return words.weekly
+    if (f.period === 2) return words.fortnightly
+    return words.everyWeeks(f.period)
   }
-  if (f.period === 1) return 'Monthly'
-  if (f.period === 12) return 'Yearly'
-  return `Every ${f.period} months`
+  if (f.period === 1) return words.monthly
+  if (f.period === 12) return words.yearly
+  return words.everyMonths(f.period)
 }
 
 // Rebuilds the plaintext of a stored recurring flow, optionally swapping in

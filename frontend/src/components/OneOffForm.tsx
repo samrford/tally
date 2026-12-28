@@ -23,6 +23,7 @@ import { todayISO } from '@/lib/format'
 import { amountToInput, inputToAmount, type Currency } from '@/lib/currency'
 import type { FormHandle } from '@/components/RecurringForm'
 import { MoneyInput } from '@/components/MoneyInput'
+import { useT } from '@/lib/language'
 
 export interface OneOffFormValues {
   name: string
@@ -53,10 +54,12 @@ export function OneOffForm({
   categories,
   onSubmit,
   onCancel,
-  submitLabel = 'Add',
-  cancelLabel = 'Cancel',
+  submitLabel,
+  cancelLabel,
   isLoading,
 }: Props) {
+  const t = useT()
+
   const baseline = useMemo(
     () => ({
       name: initial?.name ?? '',
@@ -97,12 +100,12 @@ export function OneOffForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1">
-        <Label htmlFor="one-name">Name</Label>
+        <Label htmlFor="one-name">{t.forms.name}</Label>
         <Input
           id="one-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Birthday gift, train ticket…"
+          placeholder={t.forms.oneOffNamePlaceholder}
           autoFocus
           required
         />
@@ -110,7 +113,7 @@ export function OneOffForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="one-amount">Amount</Label>
+          <Label htmlFor="one-amount">{t.forms.amount}</Label>
           <MoneyInput
             id="one-amount"
             value={amount}
@@ -121,18 +124,18 @@ export function OneOffForm({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="one-category">Category</Label>
+          <Label htmlFor="one-category">{t.forms.category}</Label>
           <Select
             value={category}
             onValueChange={(v) => setCategory(v as Category)}
           >
-            <SelectTrigger id="one-category" className="capitalize">
+            <SelectTrigger id="one-category">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {categories.map((c) => (
-                <SelectItem key={c} value={c} className="capitalize">
-                  {c}
+                <SelectItem key={c} value={c}>
+                  {t.categories[c]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -141,17 +144,17 @@ export function OneOffForm({
       </div>
 
       <div className="space-y-1">
-        <Label htmlFor="one-date">Date</Label>
+        <Label htmlFor="one-date">{t.forms.date}</Label>
         <DatePicker id="one-date" value={date} onChange={setDate} />
       </div>
 
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
-          {cancelLabel}
+          {cancelLabel ?? t.common.cancel}
         </Button>
         <Button type="submit" disabled={isLoading}>
           {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {submitLabel}
+          {submitLabel ?? t.common.add}
         </Button>
       </DialogFooter>
     </form>
