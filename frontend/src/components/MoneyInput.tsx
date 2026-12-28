@@ -57,7 +57,7 @@ export function MoneyInput({
       </Select>
       <Input
         id={id}
-        {...amountInputAttrs(currency, allowZero)}
+        {...amountInputAttrs(currency, allowZero, t.currency.rupiahHint)}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         className="rounded-l-none"

@@ -121,6 +121,7 @@ export const indonesian: Messages = {
     mainCurrencyHint: 'Total ditampilkan dalam mata uang ini',
     mainCurrencySaveFailed: 'Tidak dapat menyimpan mata uang utama Anda',
     currency: 'Mata uang',
+    rupiahHint: 'Rupiah bulat, misalnya 1500000 atau 1.500.000',
     rateFailed: 'Tidak dapat mengambil kurs, jadi total belum bisa ditampilkan.',
     rateLoading: 'Mengambil kurs…',
     convertedAt: (rate, date) => `Kurs konversi £1 = ${rate} (ECB, ${date})`,
@@ -206,6 +207,8 @@ export const indonesian: Messages = {
     endDate: 'Tanggal selesai (opsional)',
     noEnd: 'Tanpa akhir',
     variable: 'Jumlah tidak tetap (isi per bulan)',
+    currencyLocked:
+      'Untuk mengganti mata uang, isi tanggal selesai lalu tambahkan yang baru.',
     date: 'Tanggal',
   },
 

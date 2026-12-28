@@ -183,7 +183,7 @@ export function RecurringForm({
       </div>
       {currencyLocked && (
         <p className="-mt-2 text-xs text-muted-foreground">
-          To change currency, set an end date and add a new one.
+          {t.forms.currencyLocked}
         </p>
       )}
 

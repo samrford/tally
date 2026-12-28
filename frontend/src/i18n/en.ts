@@ -122,6 +122,7 @@ export const english = {
     mainCurrencyHint: 'Totals are shown in this currency',
     mainCurrencySaveFailed: "Couldn't save your main currency",
     currency: 'Currency',
+    rupiahHint: 'Whole rupiah, like 1500000 or 1.500.000',
     rateFailed: "Couldn't get an exchange rate, so totals can't be shown yet.",
     rateLoading: 'Getting the exchange rate…',
     convertedAt: (rate: string, date: string) =>
@@ -207,6 +208,7 @@ export const english = {
     endDate: 'End date (optional)',
     noEnd: 'No end',
     variable: 'Variable amount (set per month)',
+    currencyLocked: 'To change currency, set an end date and add a new one.',
     date: 'Date',
   },
 

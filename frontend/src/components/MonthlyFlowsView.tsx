@@ -604,6 +604,7 @@ function VariableAmountInput({
   currency: Currency
   onCommit: (pence: number | null) => Promise<void>
 }) {
+  const t = useT()
   // Caller passes `key={ym}` so this resets cleanly when the user navigates
   // to a different month.
   const [value, setValue] = useState(
@@ -629,7 +630,7 @@ function VariableAmountInput({
 
   return (
     <Input
-      {...amountInputAttrs(currency, true)}
+      {...amountInputAttrs(currency, true, t.currency.rupiahHint)}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={handleBlur}
