@@ -16,3 +16,5 @@ tilt up
 ```
 
 Ports: frontend `:3001`, backend `:8081`, Postgres `:5433`.
+
+To test without signing in to Supabase, set `DEV_AUTH_USER_ID` in `backend/.env` and `VITE_DEV_AUTH=true` in `frontend/.env` (see the `.env.example` files). Every request then runs as one local user.

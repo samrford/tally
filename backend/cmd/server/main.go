@@ -40,21 +40,35 @@ func main() {
 	}
 	defer db.Close()
 
-	supabaseURL := os.Getenv("SUPABASE_URL")
-	if supabaseURL == "" {
-		log.Fatal("SUPABASE_URL is required")
-	}
-
-	verifier, err := handlers.InitAuth(context.Background(), supabaseURL)
+	devUserID, err := handlers.DevAuthUserID(os.Getenv)
 	if err != nil {
-		log.Fatalf("Failed to initialize OIDC: %v", err)
+		log.Fatal(err)
 	}
 
-	authed := func(h http.HandlerFunc) http.HandlerFunc {
-		return corsMiddleware(handlers.AuthMiddleware(verifier, db, h))
+	var authed func(h http.HandlerFunc) http.HandlerFunc
+	if devUserID != "" {
+		log.Printf("WARNING: dev auth is on; every request runs as user %s", devUserID)
+		authed = func(h http.HandlerFunc) http.HandlerFunc {
+			return corsMiddleware(handlers.DevAuthMiddleware(devUserID, db, h))
+		}
+	} else {
+		supabaseURL := os.Getenv("SUPABASE_URL")
+		if supabaseURL == "" {
+			log.Fatal("SUPABASE_URL is required")
+		}
+
+		verifier, err := handlers.InitAuth(context.Background(), supabaseURL)
+		if err != nil {
+			log.Fatalf("Failed to initialize OIDC: %v", err)
+		}
+
+		authed = func(h http.HandlerFunc) http.HandlerFunc {
+			return corsMiddleware(handlers.AuthMiddleware(verifier, db, h))
+		}
 	}
 
 	userKeysHandler := handlers.NewUserKeysHandler(db)
+	userSettingsHandler := handlers.NewUserSettingsHandler(db)
 	flowsHandler := handlers.NewFlowsHandler(db)
 
 	mux := http.NewServeMux()
@@ -66,6 +80,7 @@ func main() {
 
 	mux.HandleFunc("/v1/me", authed(handlers.HandleMe))
 	mux.HandleFunc("/v1/me/key", authed(userKeysHandler.HandleKey))
+	mux.HandleFunc("/v1/me/settings", authed(userSettingsHandler.HandleSettings))
 	mux.HandleFunc("/v1/flows", authed(flowsHandler.HandleCollection))
 	mux.HandleFunc("/v1/flows/", authed(flowsHandler.HandleByID))
 

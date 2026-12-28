@@ -7,7 +7,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 import type { Category } from '@/lib/flows'
-import { formatGBP } from '@/lib/format'
+import { formatMoney, type Currency } from '@/lib/currency'
 
 const colorForIndex = (i: number) => `hsl(var(--chart-${(i % 7) + 1}))`
 
@@ -15,12 +15,14 @@ interface CategoryPieChartProps {
   data: { category: Category; pence: number }[]
   total: number
   categories: readonly Category[]
+  currency: Currency
 }
 
 export function CategoryPieChart({
   data,
   total,
   categories,
+  currency,
 }: CategoryPieChartProps) {
   const filtered = data.filter((d) => d.pence > 0)
 
@@ -83,7 +85,7 @@ export function CategoryPieChart({
                         />
                         <span className="capitalize">{String(name)}</span>
                         <span className="ml-auto font-mono tabular-nums">
-                          {formatGBP(pence)} · {pct.toFixed(0)}%
+                          {formatMoney(pence, currency)} · {pct.toFixed(0)}%
                         </span>
                       </div>
                     )
@@ -106,8 +108,8 @@ export function CategoryPieChart({
           <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
             Total
           </div>
-          <div className="text-xl font-bold tabular-nums">
-            {formatGBP(total)}
+          <div className="text-xl font-bold tabular-nums text-outline">
+            {formatMoney(total, currency)}
           </div>
         </div>
       </div>
@@ -125,7 +127,7 @@ export function CategoryPieChart({
                 {d.category}
               </div>
               <div className="tabular-nums font-medium">
-                {formatGBP(d.pence)}
+                {formatMoney(d.pence, currency)}
               </div>
               <div className="text-muted-foreground text-xs tabular-nums w-10 text-right">
                 {pct.toFixed(0)}%

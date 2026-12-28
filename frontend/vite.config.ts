@@ -20,5 +20,8 @@ export default defineConfig({
     environment: 'happy-dom',
     globals: false,
     include: ['src/**/*.test.{ts,tsx}'],
+    // Node 25+ ships its own localStorage global, which is undefined unless
+    // --localstorage-file is set and hides happy-dom's. Switch it off.
+    execArgv: ['--no-experimental-webstorage'],
   },
 })

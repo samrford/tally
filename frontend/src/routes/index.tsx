@@ -10,6 +10,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { MainCurrencyPicker } from '@/components/MainCurrencyPicker'
+import { ConversionNote } from '@/components/ConversionNote'
 import { PageBackdrop } from '@/components/PageBackdrop'
 import { useAuth } from '@/lib/auth'
 import { useKeystore } from '@/lib/keystore'
@@ -21,7 +23,8 @@ import {
   type OneOffFlow,
 } from '@/lib/flows'
 import { amountForMonth, isActiveInMonth } from '@/lib/occurrences'
-import { formatGBP } from '@/lib/format'
+import { flowCurrency, type MoneyAmount } from '@/lib/currency'
+import { useTotalsInMainCurrency } from '@/lib/totals'
 
 export const Route = createFileRoute('/')({
   beforeLoad: ({ context, location }) => requireUnlocked(context, location),
@@ -50,7 +53,8 @@ function DashboardPage() {
   const { data, isLoading } = useFlows(dek)
   const ym = currentMonth()
 
-  const totalForDirection = (direction: FlowDirection): number => {
+  // This month's amounts for one direction, each in its own currency.
+  const amountsForDirection = (direction: FlowDirection): MoneyAmount[] => {
     const flows = data ?? []
     const recurring = flows
       .filter(
@@ -58,15 +62,18 @@ function DashboardPage() {
           f.kind === 'recurring' && f.direction === direction,
       )
       .filter((r) => isActiveInMonth(r, ym))
-      .reduce((s, r) => s + amountForMonth(r, ym).pence, 0)
+      .map((r) => ({
+        amount: amountForMonth(r, ym).pence,
+        currency: flowCurrency(r),
+      }))
     const oneOff = flows
       .filter(
         (f): f is OneOffFlow =>
           f.kind === 'one-off' && f.direction === direction,
       )
       .filter((o) => o.date.startsWith(ym))
-      .reduce((s, o) => s + o.amount, 0)
-    return recurring + oneOff
+      .map((o) => ({ amount: o.amount, currency: flowCurrency(o) }))
+    return [...recurring, ...oneOff]
   }
 
   // Variable recurring items still showing their baseline estimate for this
@@ -84,8 +91,14 @@ function DashboardPage() {
       .filter((r) => r.overrides?.[ym] === undefined).length
   }
 
-  const outgoingsTotal = totalForDirection('out')
-  const incomeTotal = totalForDirection('in')
+  const outgoingsAmounts = amountsForDirection('out')
+  const incomeAmounts = amountsForDirection('in')
+  const totals = useTotalsInMainCurrency(dek, [
+    ...outgoingsAmounts,
+    ...incomeAmounts,
+  ])
+  const outgoingsTotal = totals.formatTotal(totals.totalIn(outgoingsAmounts))
+  const incomeTotal = totals.formatTotal(totals.totalIn(incomeAmounts))
   const outgoingsPending = pendingEstimatesForDirection('out')
   const incomePending = pendingEstimatesForDirection('in')
 
@@ -100,7 +113,7 @@ function DashboardPage() {
       <PageBackdrop />
 
       <div className="max-w-5xl mx-auto space-y-8 relative">
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
               src="/tallylogotransp.png"
@@ -114,7 +127,8 @@ function DashboardPage() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 ml-auto">
+            <MainCurrencyPicker />
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
@@ -151,6 +165,13 @@ function DashboardPage() {
             title="Pension"
           />
         </div>
+
+        {totals.needsRate && (
+          <ConversionNote
+            rate={totals.rate.data}
+            isError={totals.rate.isError}
+          />
+        )}
 
         <div>
           <Link to="/tax-calculator" className="block group">
@@ -190,7 +211,7 @@ function StatCard({
   to: string
   icon: React.ReactNode
   title: string
-  total: number
+  total: string
   pendingEstimates: number
   isLoading: boolean
   ym: string
@@ -210,7 +231,7 @@ function StatCard({
             {isLoading ? (
               <span className="text-muted-foreground">—</span>
             ) : (
-              formatGBP(total)
+              total
             )}
           </div>
           {pendingEstimates > 0 && (

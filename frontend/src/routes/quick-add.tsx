@@ -21,7 +21,8 @@ import {
 } from '@/lib/flows'
 import { useKeystore } from '@/lib/keystore'
 import { requireUnlocked } from '@/lib/routeGuards'
-import { formatGBP } from '@/lib/format'
+import { formatMoney, type Currency } from '@/lib/currency'
+import { useSettings } from '@/lib/settings'
 
 export const Route = createFileRoute('/quick-add')({
   beforeLoad: ({ context, location }) => requireUnlocked(context, location),
@@ -34,12 +35,15 @@ function QuickAddPage() {
   const { dek } = useKeystore()
   const navigate = useNavigate()
   const create = useCreateFlow(dek)
+  const { data: settings } = useSettings(dek)
+  const mainCurrency = settings?.mainCurrency ?? 'GBP'
 
   const [direction, setDirection] = useState<FlowDirection>('out')
   const [kind, setKind] = useState<Kind>('one-off')
   const [justAdded, setJustAdded] = useState<{
     name: string
     amount: number
+    currency: Currency
     direction: FlowDirection
     kind: Kind
   } | null>(null)
@@ -111,9 +115,11 @@ function QuickAddPage() {
 
                 {kind === 'one-off' ? (
                   <OneOffForm
-                    // Re-mount when direction changes so category default refreshes
-                    key={`one-off-${direction}`}
+                    // Re-mount when direction or main currency changes so the
+                    // category and currency defaults refresh
+                    key={`one-off-${direction}-${mainCurrency}`}
                     categories={categories}
+                    defaultCurrency={mainCurrency}
                     cancelLabel="Done"
                     isLoading={create.isPending}
                     onCancel={goHome}
@@ -126,6 +132,7 @@ function QuickAddPage() {
                       setJustAdded({
                         name: plain.name,
                         amount: plain.amount,
+                        currency: plain.currency,
                         direction,
                         kind: 'one-off',
                       })
@@ -133,8 +140,9 @@ function QuickAddPage() {
                   />
                 ) : (
                   <RecurringForm
-                    key={`recurring-${direction}`}
+                    key={`recurring-${direction}-${mainCurrency}`}
                     categories={categories}
+                    defaultCurrency={mainCurrency}
                     cancelLabel="Done"
                     isLoading={create.isPending}
                     onCancel={goHome}
@@ -147,6 +155,7 @@ function QuickAddPage() {
                       setJustAdded({
                         name: plain.name,
                         amount: plain.amount,
+                        currency: plain.currency,
                         direction,
                         kind: 'recurring',
                       })
@@ -196,7 +205,13 @@ function SuccessPanel({
   onAddAnother,
   onDone,
 }: {
-  added: { name: string; amount: number; direction: FlowDirection; kind: Kind }
+  added: {
+    name: string
+    amount: number
+    currency: Currency
+    direction: FlowDirection
+    kind: Kind
+  }
   onAddAnother: () => void
   onDone: () => void
 }) {
@@ -213,7 +228,9 @@ function SuccessPanel({
         <p className="text-sm text-muted-foreground">
           {kindLabel} {noun}:{' '}
           <span className="font-medium text-foreground">{added.name}</span> ·{' '}
-          <span className="tabular-nums">{formatGBP(added.amount)}</span>
+          <span className="tabular-nums">
+            {formatMoney(added.amount, added.currency)}
+          </span>
         </p>
       </div>
       <div className="flex flex-col-reverse sm:flex-row gap-2 w-full sm:justify-center">

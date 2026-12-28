@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState, type FocusEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { format } from 'date-fns'
 import {
@@ -27,6 +27,7 @@ import {
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { MonthPicker } from '@/components/MonthPicker'
+import { ConversionNote } from '@/components/ConversionNote'
 // Lazy-loaded so recharts (~140KB gzipped) doesn't block the route's first
 // paint — the chart only renders when there's data to show, which is a
 // natural place to spend the network round-trip.
@@ -44,14 +45,22 @@ import {
   useUpdateFlow,
   useDeleteFlow,
   frequencyLabel,
+  recurringToPlain,
   type Category,
   type FlowDirection,
-  type FlowPlain,
   type RecurringFlow,
   type OneOffFlow,
 } from '@/lib/flows'
 import { amountForMonth, isActiveInMonth } from '@/lib/occurrences'
-import { formatGBP } from '@/lib/format'
+import {
+  amountInputAttrs,
+  amountToInput,
+  flowCurrency,
+  formatMoney,
+  inputToAmount,
+  type Currency,
+} from '@/lib/currency'
+import { useTotalsInMainCurrency } from '@/lib/totals'
 
 function currentMonth(): string {
   const d = new Date()
@@ -82,31 +91,6 @@ function firstOfMonth(ym: string): string {
 function parseLocalISO(s: string): Date {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)
-}
-
-// Rebuilds a RecurringPlain from a stored recurring flow, optionally swapping
-// in new overrides. Direction + deductions + taxable carry over from the item.
-function recurringToPlain(
-  item: RecurringFlow,
-  overrides?: Record<string, number>,
-): FlowPlain {
-  const finalOverrides = overrides ?? item.overrides
-  const hasOverrides =
-    finalOverrides && Object.keys(finalOverrides).length > 0
-  return {
-    kind: 'recurring',
-    direction: item.direction,
-    name: item.name,
-    amount: item.amount,
-    category: item.category,
-    frequency: item.frequency,
-    startDate: item.startDate,
-    ...(item.endDate ? { endDate: item.endDate } : {}),
-    ...(item.variable ? { variable: true } : {}),
-    ...(hasOverrides ? { overrides: finalOverrides } : {}),
-    ...(item.deductions ? { deductions: item.deductions } : {}),
-    ...(item.taxable ? { taxable: true } : {}),
-  }
 }
 
 type ModalState =
@@ -152,25 +136,35 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
     .filter((o) => o.date.startsWith(selectedMonth))
     .sort((a, b) => a.date.localeCompare(b.date))
 
-  const recurringTotal = activeRecurring.reduce(
-    (sum, r) => sum + amountForMonth(r, selectedMonth).pence,
-    0,
-  )
-  const oneOffTotal = monthOneOffs.reduce((sum, o) => sum + o.amount, 0)
-  const monthlyTotal = recurringTotal + oneOffTotal
+  // This month's amounts, each in its own currency. Totals convert them into
+  // the main currency.
+  const recurringAmounts = activeRecurring.map((r) => ({
+    amount: amountForMonth(r, selectedMonth).pence,
+    currency: flowCurrency(r),
+    category: r.category,
+  }))
+  const oneOffAmounts = monthOneOffs.map((o) => ({
+    amount: o.amount,
+    currency: flowCurrency(o),
+    category: o.category,
+  }))
+  const allAmounts = [...recurringAmounts, ...oneOffAmounts]
+
+  const totals = useTotalsInMainCurrency(dek, allAmounts)
+  const recurringTotal = totals.totalIn(recurringAmounts)
+  const oneOffTotal = totals.totalIn(oneOffAmounts)
+  const monthlyTotal = totals.totalIn(allAmounts)
 
   // Per-category totals for the chart.
-  const categoryTotals = new Map<Category, number>()
-  const addCategory = (cat: Category, pence: number) => {
-    categoryTotals.set(cat, (categoryTotals.get(cat) ?? 0) + pence)
+  const categoryData: { category: Category; pence: number }[] = []
+  for (const category of new Set(allAmounts.map((a) => a.category))) {
+    const total = totals.totalIn(
+      allAmounts.filter((a) => a.category === category),
+    )
+    if (total !== null) {
+      categoryData.push({ category, pence: total })
+    }
   }
-  activeRecurring.forEach((r) =>
-    addCategory(r.category, amountForMonth(r, selectedMonth).pence),
-  )
-  monthOneOffs.forEach((o) => addCategory(o.category, o.amount))
-  const categoryData = Array.from(categoryTotals.entries()).map(
-    ([category, pence]) => ({ category, pence }),
-  )
 
   const editingRecurring =
     modal?.kind === 'edit-recurring'
@@ -256,13 +250,19 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 {prettyMonth(selectedMonth)} total
               </div>
               <div className="text-2xl font-bold tabular-nums">
-                {formatGBP(monthlyTotal)}
+                {totals.formatTotal(monthlyTotal)}
               </div>
+              {totals.needsRate && (
+                <ConversionNote
+                  rate={totals.rate.data}
+                  isError={totals.rate.isError}
+                />
+              )}
             </div>
           </CardContent>
         </Card>
 
-        {monthlyTotal > 0 && (
+        {monthlyTotal !== null && monthlyTotal > 0 && totals.mainCurrency && (
           <Card>
             <CardContent className="pt-6">
               <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-4">
@@ -273,6 +273,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                   data={categoryData}
                   total={monthlyTotal}
                   categories={categories}
+                  currency={totals.mainCurrency}
                 />
               </Suspense>
             </CardContent>
@@ -292,7 +293,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 Add recurring
               </Button>
               <span className="text-sm text-muted-foreground tabular-nums w-24 text-right">
-                {formatGBP(recurringTotal)}
+                {totals.formatTotal(recurringTotal)}
               </span>
             </div>
           </div>
@@ -334,7 +335,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 Add one-off
               </Button>
               <span className="text-sm text-muted-foreground tabular-nums w-24 text-right">
-                {formatGBP(oneOffTotal)}
+                {totals.formatTotal(oneOffTotal)}
               </span>
             </div>
           </div>
@@ -381,6 +382,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
             <RecurringForm
               ref={formRef}
               categories={categories}
+              defaultCurrency={totals.mainCurrency}
               isLoading={create.isPending}
               onCancel={closeModal}
               onSubmit={async (plain) => {
@@ -402,6 +404,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
               initial={{
                 name: editingRecurring.name,
                 amount: editingRecurring.amount,
+                currency: flowCurrency(editingRecurring),
                 category: editingRecurring.category,
                 frequency: editingRecurring.frequency,
                 startDate: editingRecurring.startDate,
@@ -437,6 +440,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
               ref={formRef}
               categories={categories}
               defaultDate={firstOfMonth(selectedMonth)}
+              defaultCurrency={totals.mainCurrency}
               isLoading={create.isPending}
               onCancel={closeModal}
               onSubmit={async (plain) => {
@@ -458,6 +462,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
               initial={{
                 name: editingOneOff.name,
                 amount: editingOneOff.amount,
+                currency: flowCurrency(editingOneOff),
                 category: editingOneOff.category,
                 date: editingOneOff.date,
               }}
@@ -531,6 +536,7 @@ function RecurringRow({
                 override={item.overrides?.[ym]}
                 estimate={pence}
                 isEstimate={isEstimate}
+                currency={flowCurrency(item)}
                 onCommit={onSetOverride}
               />
               {isEstimate && (
@@ -555,7 +561,9 @@ function RecurringRow({
               )}
             </div>
           ) : (
-            <span className="font-medium tabular-nums">{formatGBP(pence)}</span>
+            <span className="font-medium tabular-nums">
+              {formatMoney(pence, flowCurrency(item))}
+            </span>
           )}
         </div>
         <div className="flex gap-0.5 sm:gap-1 shrink-0">
@@ -580,47 +588,48 @@ function VariableAmountInput({
   override,
   estimate,
   isEstimate,
+  currency,
   onCommit,
 }: {
   override: number | undefined
   estimate: number
   isEstimate: boolean
+  currency: Currency
   onCommit: (pence: number | null) => Promise<void>
 }) {
   // Caller passes `key={ym}` so this resets cleanly when the user navigates
   // to a different month.
   const [value, setValue] = useState(
-    override !== undefined ? (override / 100).toFixed(2) : '',
+    override !== undefined ? amountToInput(override, currency) : '',
   )
 
-  const handleBlur = async () => {
+  const handleBlur = async (e: FocusEvent<HTMLInputElement>) => {
+    // Rupiah inputs are text, so only their pattern checks the format.
+    const badFormat = e.currentTarget.validity.patternMismatch
     const trimmed = value.trim()
     if (trimmed === '') {
       if (override !== undefined) await onCommit(null)
       return
     }
     const parsed = parseFloat(trimmed)
-    if (Number.isNaN(parsed) || parsed < 0) {
-      setValue(override !== undefined ? (override / 100).toFixed(2) : '')
+    if (Number.isNaN(parsed) || parsed < 0 || badFormat) {
+      setValue(override !== undefined ? amountToInput(override, currency) : '')
       return
     }
-    const pence = Math.round(parsed * 100)
-    if (pence !== override) await onCommit(pence)
+    const amount = inputToAmount(trimmed, currency)
+    if (amount !== override) await onCommit(amount)
   }
 
   return (
     <Input
-      type="number"
-      inputMode="decimal"
-      step="0.01"
-      min="0"
+      {...amountInputAttrs(currency, true)}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={handleBlur}
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
       }}
-      placeholder={(estimate / 100).toFixed(2)}
+      placeholder={amountToInput(estimate, currency)}
       className={cn(
         'text-right tabular-nums w-full h-8 px-2',
         isEstimate &&
@@ -661,7 +670,7 @@ function OneOffRow({
           {format(parseLocalISO(item.date), 'd MMM yyyy')}
         </div>
         <div className="font-medium tabular-nums w-24 sm:w-28 shrink-0 text-right">
-          {formatGBP(item.amount)}
+          {formatMoney(item.amount, flowCurrency(item))}
         </div>
         <div className="flex gap-0.5 sm:gap-1 shrink-0">
           <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit">

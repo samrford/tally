@@ -24,10 +24,13 @@ import {
   type FrequencyUnit,
 } from '@/lib/flows'
 import { todayISO } from '@/lib/format'
+import { amountToInput, inputToAmount, type Currency } from '@/lib/currency'
+import { MoneyInput } from '@/components/MoneyInput'
 
 export interface RecurringFormValues {
   name: string
-  amount: number // pence
+  amount: number // minor units
+  currency: Currency
   category: Category
   frequency: Frequency
   startDate: string
@@ -42,6 +45,7 @@ export interface FormHandle {
 interface Props {
   ref?: Ref<FormHandle>
   initial?: RecurringFormValues
+  defaultCurrency?: Currency
   categories: readonly Category[]
   onSubmit: (plain: RecurringFormValues) => Promise<void>
   onCancel: () => void
@@ -53,6 +57,7 @@ interface Props {
 export function RecurringForm({
   ref,
   initial,
+  defaultCurrency = 'GBP',
   categories,
   onSubmit,
   onCancel,
@@ -64,7 +69,8 @@ export function RecurringForm({
   const baseline = useMemo(
     () => ({
       name: initial?.name ?? '',
-      amount: initial ? (initial.amount / 100).toFixed(2) : '',
+      amount: initial ? amountToInput(initial.amount, initial.currency) : '',
+      currency: initial?.currency ?? defaultCurrency,
       category: (initial?.category ?? categories[0]) as Category,
       period: String(initial?.frequency.period ?? 1),
       unit: (initial?.frequency.unit ?? 'month') as FrequencyUnit,
@@ -72,11 +78,12 @@ export function RecurringForm({
       endDate: initial?.endDate ?? '',
       variable: initial?.variable ?? false,
     }),
-    [initial, categories],
+    [initial, defaultCurrency, categories],
   )
 
   const [name, setName] = useState(baseline.name)
   const [amount, setAmount] = useState(baseline.amount)
+  const [currency, setCurrency] = useState<Currency>(baseline.currency)
   const [category, setCategory] = useState<Category>(baseline.category)
   const [period, setPeriod] = useState(baseline.period)
   const [unit, setUnit] = useState<FrequencyUnit>(baseline.unit)
@@ -84,9 +91,14 @@ export function RecurringForm({
   const [endDate, setEndDate] = useState(baseline.endDate)
   const [variable, setVariable] = useState(baseline.variable)
 
+  // A saved item keeps its currency: its amount covers past months and its
+  // overrides are in that currency, so switching would rewrite them.
+  const currencyLocked = initial !== undefined
+
   const isDirty =
     name !== baseline.name ||
     amount !== baseline.amount ||
+    currency !== baseline.currency ||
     category !== baseline.category ||
     period !== baseline.period ||
     unit !== baseline.unit ||
@@ -99,10 +111,10 @@ export function RecurringForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const periodN = Math.max(1, Math.floor(parseInt(period, 10) || 1))
-    const pence = Math.round(parseFloat(amount) * 100)
     const data: RecurringFormValues = {
       name: name.trim(),
-      amount: pence,
+      amount: inputToAmount(amount, currency),
+      currency,
       category,
       frequency: { period: periodN, unit },
       startDate,
@@ -135,18 +147,16 @@ export function RecurringForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label htmlFor="rec-amount">
-            {variable ? 'Baseline estimate (£)' : 'Amount (£)'}
+            {variable ? 'Baseline estimate' : 'Amount'}
           </Label>
-          <Input
+          <MoneyInput
             id="rec-amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
-            required
+            onValueChange={setAmount}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            allowZero
+            currencyLocked={currencyLocked}
           />
         </div>
         <div className="space-y-1">
@@ -168,6 +178,11 @@ export function RecurringForm({
           </Select>
         </div>
       </div>
+      {currencyLocked && (
+        <p className="-mt-2 text-xs text-muted-foreground">
+          To change currency, set an end date and add a new one.
+        </p>
+      )}
 
       <div className="space-y-1">
         <Label>Repeats every</Label>

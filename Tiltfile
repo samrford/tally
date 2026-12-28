@@ -41,6 +41,7 @@ local_resource(
     PORT="8081" \
     ./bin/server
   ''',
+  serve_env={'DEV_AUTH_USER_ID': envvar('DEV_AUTH_USER_ID')},
   deps=['backend'],
   ignore=['backend/bin']
 )
