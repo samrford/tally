@@ -195,6 +195,32 @@ export function frequencyLabel(f: Frequency): string {
   return `Every ${f.period} months`
 }
 
+// Rebuilds the plaintext of a stored recurring flow, optionally swapping in
+// new overrides. Direction, currency, deductions and taxable carry over.
+export function recurringToPlain(
+  item: RecurringFlow,
+  overrides?: Record<string, number>,
+): FlowPlain {
+  const finalOverrides = overrides ?? item.overrides
+  const hasOverrides =
+    finalOverrides && Object.keys(finalOverrides).length > 0
+  return {
+    kind: 'recurring',
+    direction: item.direction,
+    name: item.name,
+    amount: item.amount,
+    ...(item.currency ? { currency: item.currency } : {}),
+    category: item.category,
+    frequency: item.frequency,
+    startDate: item.startDate,
+    ...(item.endDate ? { endDate: item.endDate } : {}),
+    ...(item.variable ? { variable: true } : {}),
+    ...(hasOverrides ? { overrides: finalOverrides } : {}),
+    ...(item.deductions ? { deductions: item.deductions } : {}),
+    ...(item.taxable ? { taxable: true } : {}),
+  }
+}
+
 // Net amount for an income flow occurrence (gross minus declared deductions).
 // For non-income flows or those without deductions, this is just the amount.
 export function netAmount(plain: { amount: number; deductions?: Deduction[] }): number {

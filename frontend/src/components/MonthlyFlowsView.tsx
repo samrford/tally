@@ -45,15 +45,21 @@ import {
   useUpdateFlow,
   useDeleteFlow,
   frequencyLabel,
+  recurringToPlain,
   type Category,
   type FlowDirection,
-  type FlowPlain,
   type RecurringFlow,
   type OneOffFlow,
 } from '@/lib/flows'
 import { amountForMonth, isActiveInMonth } from '@/lib/occurrences'
-import { formatGBP } from '@/lib/format'
-import { flowCurrency } from '@/lib/currency'
+import {
+  amountInputAttrs,
+  amountToInput,
+  flowCurrency,
+  formatMoney,
+  inputToAmount,
+  type Currency,
+} from '@/lib/currency'
 import { useTotalsInMainCurrency } from '@/lib/totals'
 
 function currentMonth(): string {
@@ -85,31 +91,6 @@ function firstOfMonth(ym: string): string {
 function parseLocalISO(s: string): Date {
   const [y, m, d] = s.split('-').map(Number)
   return new Date(y, m - 1, d)
-}
-
-// Rebuilds a RecurringPlain from a stored recurring flow, optionally swapping
-// in new overrides. Direction + deductions + taxable carry over from the item.
-function recurringToPlain(
-  item: RecurringFlow,
-  overrides?: Record<string, number>,
-): FlowPlain {
-  const finalOverrides = overrides ?? item.overrides
-  const hasOverrides =
-    finalOverrides && Object.keys(finalOverrides).length > 0
-  return {
-    kind: 'recurring',
-    direction: item.direction,
-    name: item.name,
-    amount: item.amount,
-    category: item.category,
-    frequency: item.frequency,
-    startDate: item.startDate,
-    ...(item.endDate ? { endDate: item.endDate } : {}),
-    ...(item.variable ? { variable: true } : {}),
-    ...(hasOverrides ? { overrides: finalOverrides } : {}),
-    ...(item.deductions ? { deductions: item.deductions } : {}),
-    ...(item.taxable ? { taxable: true } : {}),
-  }
 }
 
 type ModalState =
@@ -401,6 +382,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
             <RecurringForm
               ref={formRef}
               categories={categories}
+              defaultCurrency={totals.mainCurrency}
               isLoading={create.isPending}
               onCancel={closeModal}
               onSubmit={async (plain) => {
@@ -422,6 +404,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
               initial={{
                 name: editingRecurring.name,
                 amount: editingRecurring.amount,
+                currency: flowCurrency(editingRecurring),
                 category: editingRecurring.category,
                 frequency: editingRecurring.frequency,
                 startDate: editingRecurring.startDate,
@@ -457,6 +440,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
               ref={formRef}
               categories={categories}
               defaultDate={firstOfMonth(selectedMonth)}
+              defaultCurrency={totals.mainCurrency}
               isLoading={create.isPending}
               onCancel={closeModal}
               onSubmit={async (plain) => {
@@ -478,6 +462,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
               initial={{
                 name: editingOneOff.name,
                 amount: editingOneOff.amount,
+                currency: flowCurrency(editingOneOff),
                 category: editingOneOff.category,
                 date: editingOneOff.date,
               }}
@@ -551,6 +536,7 @@ function RecurringRow({
                 override={item.overrides?.[ym]}
                 estimate={pence}
                 isEstimate={isEstimate}
+                currency={flowCurrency(item)}
                 onCommit={onSetOverride}
               />
               {isEstimate && (
@@ -575,7 +561,9 @@ function RecurringRow({
               )}
             </div>
           ) : (
-            <span className="font-medium tabular-nums">{formatGBP(pence)}</span>
+            <span className="font-medium tabular-nums">
+              {formatMoney(pence, flowCurrency(item))}
+            </span>
           )}
         </div>
         <div className="flex gap-0.5 sm:gap-1 shrink-0">
@@ -600,17 +588,19 @@ function VariableAmountInput({
   override,
   estimate,
   isEstimate,
+  currency,
   onCommit,
 }: {
   override: number | undefined
   estimate: number
   isEstimate: boolean
+  currency: Currency
   onCommit: (pence: number | null) => Promise<void>
 }) {
   // Caller passes `key={ym}` so this resets cleanly when the user navigates
   // to a different month.
   const [value, setValue] = useState(
-    override !== undefined ? (override / 100).toFixed(2) : '',
+    override !== undefined ? amountToInput(override, currency) : '',
   )
 
   const handleBlur = async () => {
@@ -621,18 +611,17 @@ function VariableAmountInput({
     }
     const parsed = parseFloat(trimmed)
     if (Number.isNaN(parsed) || parsed < 0) {
-      setValue(override !== undefined ? (override / 100).toFixed(2) : '')
+      setValue(override !== undefined ? amountToInput(override, currency) : '')
       return
     }
-    const pence = Math.round(parsed * 100)
-    if (pence !== override) await onCommit(pence)
+    const amount = inputToAmount(trimmed, currency)
+    if (amount !== override) await onCommit(amount)
   }
 
   return (
     <Input
       type="number"
-      inputMode="decimal"
-      step="0.01"
+      {...amountInputAttrs(currency)}
       min="0"
       value={value}
       onChange={(e) => setValue(e.target.value)}
@@ -640,7 +629,7 @@ function VariableAmountInput({
       onKeyDown={(e) => {
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
       }}
-      placeholder={(estimate / 100).toFixed(2)}
+      placeholder={amountToInput(estimate, currency)}
       className={cn(
         'text-right tabular-nums w-full h-8 px-2',
         isEstimate &&
@@ -681,7 +670,7 @@ function OneOffRow({
           {format(parseLocalISO(item.date), 'd MMM yyyy')}
         </div>
         <div className="font-medium tabular-nums w-24 sm:w-28 shrink-0 text-right">
-          {formatGBP(item.amount)}
+          {formatMoney(item.amount, flowCurrency(item))}
         </div>
         <div className="flex gap-0.5 sm:gap-1 shrink-0">
           <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit">

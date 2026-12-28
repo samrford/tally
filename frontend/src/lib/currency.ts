@@ -56,6 +56,18 @@ export function amountToInput(amount: number, currency: Currency): string {
   return (amount / 100).toFixed(2)
 }
 
+// Attributes for an amount <input>: whole rupiah, pounds to the penny.
+export function amountInputAttrs(currency: Currency): {
+  step: string
+  inputMode: 'numeric' | 'decimal'
+  placeholder: string
+} {
+  if (currency === 'IDR') {
+    return { step: '1', inputMode: 'numeric', placeholder: '0' }
+  }
+  return { step: '0.01', inputMode: 'decimal', placeholder: '0.00' }
+}
+
 // Amount input text to stored minor units. Rupiah round to whole numbers.
 export function inputToAmount(text: string, currency: Currency): number {
   const value = parseFloat(text)

@@ -20,11 +20,14 @@ import { DialogFooter } from '@/components/ui/dialog'
 import { DatePicker } from '@/components/DatePicker'
 import { type Category } from '@/lib/flows'
 import { todayISO } from '@/lib/format'
+import { amountToInput, inputToAmount, type Currency } from '@/lib/currency'
 import type { FormHandle } from '@/components/RecurringForm'
+import { MoneyInput } from '@/components/MoneyInput'
 
 export interface OneOffFormValues {
   name: string
-  amount: number // pence
+  amount: number // minor units
+  currency: Currency
   category: Category
   date: string
 }
@@ -33,6 +36,7 @@ interface Props {
   ref?: Ref<FormHandle>
   initial?: OneOffFormValues
   defaultDate?: string
+  defaultCurrency?: Currency
   categories: readonly Category[]
   onSubmit: (plain: OneOffFormValues) => Promise<void>
   onCancel: () => void
@@ -45,6 +49,7 @@ export function OneOffForm({
   ref,
   initial,
   defaultDate,
+  defaultCurrency = 'GBP',
   categories,
   onSubmit,
   onCancel,
@@ -55,21 +60,24 @@ export function OneOffForm({
   const baseline = useMemo(
     () => ({
       name: initial?.name ?? '',
-      amount: initial ? (initial.amount / 100).toFixed(2) : '',
+      amount: initial ? amountToInput(initial.amount, initial.currency) : '',
+      currency: initial?.currency ?? defaultCurrency,
       category: (initial?.category ?? categories[0]) as Category,
       date: initial?.date ?? defaultDate ?? todayISO(),
     }),
-    [initial, defaultDate, categories],
+    [initial, defaultDate, defaultCurrency, categories],
   )
 
   const [name, setName] = useState(baseline.name)
   const [amount, setAmount] = useState(baseline.amount)
+  const [currency, setCurrency] = useState<Currency>(baseline.currency)
   const [category, setCategory] = useState<Category>(baseline.category)
   const [date, setDate] = useState(baseline.date)
 
   const isDirty =
     name !== baseline.name ||
     amount !== baseline.amount ||
+    currency !== baseline.currency ||
     category !== baseline.category ||
     date !== baseline.date
 
@@ -77,8 +85,13 @@ export function OneOffForm({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    const pence = Math.round(parseFloat(amount) * 100)
-    await onSubmit({ name: name.trim(), amount: pence, category, date })
+    await onSubmit({
+      name: name.trim(),
+      amount: inputToAmount(amount, currency),
+      currency,
+      category,
+      date,
+    })
   }
 
   return (
@@ -97,17 +110,14 @@ export function OneOffForm({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <Label htmlFor="one-amount">Amount (£)</Label>
-          <Input
+          <Label htmlFor="one-amount">Amount</Label>
+          <MoneyInput
             id="one-amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0.01"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
-            required
+            onValueChange={setAmount}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            allowZero={false}
           />
         </div>
         <div className="space-y-1">
