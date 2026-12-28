@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   importDek,
   bytesToBase64Public,
@@ -73,6 +74,7 @@ export function useKeystore() {
 }
 
 export function KeystoreProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient()
   const [dek, setDekState] = useState<CryptoKey | null>(null)
   const [hasKeySetup, setHasKeySetup] = useState<boolean | null>(null)
   const [isCheckingKey, setIsCheckingKey] = useState(false)
@@ -114,6 +116,8 @@ export function KeystoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Track auth state — clear DEK on sign-out, re-check key status on sign-in.
+  // Cached queries hold decrypted data, so they go with the DEK: the next
+  // person to sign in on this device must never see them.
   useEffect(() => {
     const {
       data: { subscription },
@@ -122,6 +126,7 @@ export function KeystoreProvider({ children }: { children: ReactNode }) {
         sessionStorage.removeItem(SESSION_KEY)
         setDekState(null)
         setHasKeySetup(null)
+        queryClient.clear()
         return
       }
       if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
@@ -129,7 +134,7 @@ export function KeystoreProvider({ children }: { children: ReactNode }) {
       }
     })
     return () => subscription.unsubscribe()
-  }, [refreshKeyStatus])
+  }, [refreshKeyStatus, queryClient])
 
   const setDek = useCallback(async (rawBytes: Uint8Array<ArrayBuffer>) => {
     sessionStorage.setItem(SESSION_KEY, bytesToBase64Public(rawBytes))
@@ -141,7 +146,8 @@ export function KeystoreProvider({ children }: { children: ReactNode }) {
   const clearDek = useCallback(() => {
     sessionStorage.removeItem(SESSION_KEY)
     setDekState(null)
-  }, [])
+    queryClient.clear()
+  }, [queryClient])
 
   return (
     <KeystoreContext.Provider
