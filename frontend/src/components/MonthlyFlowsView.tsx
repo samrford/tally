@@ -1,6 +1,5 @@
 import { lazy, Suspense, useRef, useState, type FocusEvent } from 'react'
 import { Link } from '@tanstack/react-router'
-import { format } from 'date-fns'
 import {
   ArrowLeft,
   ChevronLeft,
@@ -26,6 +25,7 @@ import {
 } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { MonthPicker } from '@/components/MonthPicker'
 import { ConversionNote } from '@/components/ConversionNote'
 // Lazy-loaded so recharts (~140KB gzipped) doesn't block the route's first
@@ -61,6 +61,8 @@ import {
   type Currency,
 } from '@/lib/currency'
 import { useTotalsInMainCurrency } from '@/lib/totals'
+import { formatDate, formatMonth } from '@/lib/format'
+import { useLanguage, useT } from '@/lib/language'
 
 function currentMonth(): string {
   const d = new Date()
@@ -75,22 +77,8 @@ function shiftMonth(ym: string, delta: number): string {
   ).padStart(2, '0')}`
 }
 
-function prettyMonth(ym: string): string {
-  const [y, m] = ym.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
 function firstOfMonth(ym: string): string {
   return `${ym}-01`
-}
-
-function parseLocalISO(s: string): Date {
-  const [y, m, d] = s.split('-').map(Number)
-  return new Date(y, m - 1, d)
 }
 
 type ModalState =
@@ -107,8 +95,8 @@ interface Props {
 }
 
 export function MonthlyFlowsView({ direction, title, categories }: Props) {
-  const noun = direction === 'in' ? 'income' : 'outgoing'
-
+  const { language } = useLanguage()
+  const t = useT()
   const { dek } = useKeystore()
   const [selectedMonth, setSelectedMonth] = useState(currentMonth())
   const [modal, setModal] = useState<ModalState>(null)
@@ -166,6 +154,8 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
     }
   }
 
+  const monthName = formatMonth(selectedMonth, language)
+
   const editingRecurring =
     modal?.kind === 'edit-recurring'
       ? recurring.find((r) => r.id === modal.id)
@@ -177,7 +167,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
 
   const closeModal = () => {
     if (formRef.current?.isDirty?.()) {
-      if (!window.confirm('You have unsaved changes. Discard them?')) return
+      if (!window.confirm(t.flows.unsavedChanges)) return
     }
     setModal(null)
   }
@@ -202,10 +192,13 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
           <Button asChild variant="ghost" size="sm">
             <Link to="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Dashboard
+              {t.common.dashboard}
             </Link>
           </Button>
-          <ThemeToggle />
+          <div className="flex gap-2">
+            <LanguagePicker />
+            <ThemeToggle />
+          </div>
         </header>
 
         <h1 className="text-3xl font-bold">{title}</h1>
@@ -217,7 +210,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 variant="outline"
                 size="icon"
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, -1))}
-                aria-label="Previous month"
+                aria-label={t.flows.previousMonth}
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
@@ -225,13 +218,13 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 value={selectedMonth}
                 onChange={setSelectedMonth}
                 className="w-44"
-                ariaLabel="Select month"
+                ariaLabel={t.flows.selectMonth}
               />
               <Button
                 variant="outline"
                 size="icon"
                 onClick={() => setSelectedMonth(shiftMonth(selectedMonth, 1))}
-                aria-label="Next month"
+                aria-label={t.flows.nextMonth}
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -241,13 +234,13 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                   size="sm"
                   onClick={() => setSelectedMonth(currentMonth())}
                 >
-                  Today
+                  {t.flows.today}
                 </Button>
               )}
             </div>
             <div className="text-right">
               <div className="text-xs text-muted-foreground uppercase tracking-wide">
-                {prettyMonth(selectedMonth)} total
+                {t.flows.monthTotal(monthName)}
               </div>
               <div className="text-2xl font-bold tabular-nums">
                 {totals.formatTotal(monthlyTotal)}
@@ -266,7 +259,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
           <Card>
             <CardContent className="pt-6">
               <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-4">
-                By category
+                {t.flows.byCategory}
               </h2>
               <Suspense fallback={<div className="h-56" />}>
                 <CategoryPieChart
@@ -282,7 +275,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
 
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h2 className="text-xl font-semibold">Recurring</h2>
+            <h2 className="text-xl font-semibold">{t.flows.recurring}</h2>
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"
@@ -290,7 +283,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 onClick={() => setModal({ kind: 'create-recurring' })}
               >
                 <Plus className="mr-1 h-4 w-4" />
-                Add recurring
+                {t.flows.addRecurring}
               </Button>
               <span className="text-sm text-muted-foreground tabular-nums w-24 text-right">
                 {totals.formatTotal(recurringTotal)}
@@ -300,7 +293,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
           <div className="space-y-2">
             {!isLoading && activeRecurring.length === 0 && (
               <p className="text-muted-foreground text-center py-6 text-sm">
-                Nothing recurring this month.
+                {t.flows.nothingRecurring}
               </p>
             )}
             {activeRecurring.map((r) => (
@@ -310,7 +303,9 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 ym={selectedMonth}
                 onEdit={() => setModal({ kind: 'edit-recurring', id: r.id })}
                 onDelete={() => {
-                  if (window.confirm(`Delete recurring ${noun} "${r.name}"?`)) {
+                  if (
+                    window.confirm(t.flows.deleteRecurring[direction](r.name))
+                  ) {
                     del.mutate(r.id)
                   }
                 }}
@@ -323,7 +318,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
         <section className="space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <h2 className="text-xl font-semibold">
-              One-offs ({prettyMonth(selectedMonth)})
+              {t.flows.oneOffs(monthName)}
             </h2>
             <div className="flex items-center gap-3">
               <Button
@@ -332,7 +327,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 onClick={() => setModal({ kind: 'create-one-off' })}
               >
                 <Plus className="mr-1 h-4 w-4" />
-                Add one-off
+                {t.flows.addOneOff}
               </Button>
               <span className="text-sm text-muted-foreground tabular-nums w-24 text-right">
                 {totals.formatTotal(oneOffTotal)}
@@ -341,11 +336,11 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
           </div>
           <div className="space-y-2">
             {isLoading && (
-              <p className="text-muted-foreground text-sm">Loading…</p>
+              <p className="text-muted-foreground text-sm">{t.common.loading}</p>
             )}
             {!isLoading && monthOneOffs.length === 0 && (
               <p className="text-muted-foreground text-center py-6 text-sm">
-                No one-offs in {prettyMonth(selectedMonth)}.
+                {t.flows.noOneOffs(monthName)}
               </p>
             )}
             {monthOneOffs.map((o) => (
@@ -354,7 +349,9 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 item={o}
                 onEdit={() => setModal({ kind: 'edit-one-off', id: o.id })}
                 onDelete={() => {
-                  if (window.confirm(`Delete "${o.name}"?`)) del.mutate(o.id)
+                  if (window.confirm(t.flows.deleteOneOff(o.name))) {
+                    del.mutate(o.id)
+                  }
                 }}
               />
             ))}
@@ -371,10 +368,14 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {modal?.kind === 'create-recurring' && `Add recurring ${noun}`}
-              {modal?.kind === 'edit-recurring' && `Edit recurring ${noun}`}
-              {modal?.kind === 'create-one-off' && `Add one-off ${noun}`}
-              {modal?.kind === 'edit-one-off' && `Edit one-off ${noun}`}
+              {modal?.kind === 'create-recurring' &&
+                t.flows.addRecurringTitle[direction]}
+              {modal?.kind === 'edit-recurring' &&
+                t.flows.editRecurringTitle[direction]}
+              {modal?.kind === 'create-one-off' &&
+                t.flows.addOneOffTitle[direction]}
+              {modal?.kind === 'edit-one-off' &&
+                t.flows.editOneOffTitle[direction]}
             </DialogTitle>
           </DialogHeader>
 
@@ -411,7 +412,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 endDate: editingRecurring.endDate,
                 variable: editingRecurring.variable,
               }}
-              submitLabel="Save"
+              submitLabel={t.common.save}
               isLoading={update.isPending}
               onCancel={closeModal}
               onSubmit={async (plain) => {
@@ -466,7 +467,7 @@ export function MonthlyFlowsView({ direction, title, categories }: Props) {
                 category: editingOneOff.category,
                 date: editingOneOff.date,
               }}
-              submitLabel="Save"
+              submitLabel={t.common.save}
               isLoading={update.isPending}
               onCancel={closeModal}
               onSubmit={async (plain) => {
@@ -505,6 +506,7 @@ function RecurringRow({
   onDelete: () => void
   onSetOverride: (pence: number | null) => Promise<void>
 }) {
+  const t = useT()
   const { pence, isEstimate } = amountForMonth(item, ym)
 
   return (
@@ -514,19 +516,19 @@ function RecurringRow({
           <div className="font-medium truncate">{item.name}</div>
           <div className="mt-0.5 flex items-center gap-2 text-xs sm:hidden">
             <span className="font-medium uppercase text-primary">
-              {item.category}
+              {t.categories[item.category]}
             </span>
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground">
-              {frequencyLabel(item.frequency)}
+              {frequencyLabel(item.frequency, t.frequency)}
             </span>
           </div>
         </div>
         <div className="hidden sm:block text-xs font-medium uppercase text-primary w-20 shrink-0">
-          {item.category}
+          {t.categories[item.category]}
         </div>
         <div className="hidden sm:block text-xs text-muted-foreground w-32 shrink-0">
-          {frequencyLabel(item.frequency)}
+          {frequencyLabel(item.frequency, t.frequency)}
         </div>
         <div className="w-24 sm:w-28 shrink-0 text-right">
           {item.variable ? (
@@ -544,7 +546,7 @@ function RecurringRow({
                   <PopoverTrigger asChild>
                     <button
                       type="button"
-                      aria-label="About this estimate"
+                      aria-label={t.flows.aboutEstimate}
                       className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center size-4 rounded-full bg-primary text-primary-foreground text-[9px] font-semibold leading-none shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                       i
@@ -555,7 +557,7 @@ function RecurringRow({
                     align="end"
                     className="w-auto max-w-xs p-3 text-xs"
                   >
-                    Estimate from baseline — enter actual value for the month.
+                    {t.flows.estimateHint}
                   </PopoverContent>
                 </Popover>
               )}
@@ -567,14 +569,19 @@ function RecurringRow({
           )}
         </div>
         <div className="flex gap-0.5 sm:gap-1 shrink-0">
-          <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            aria-label={t.common.edit}
+          >
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             onClick={onDelete}
-            aria-label="Delete"
+            aria-label={t.common.delete}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -597,6 +604,7 @@ function VariableAmountInput({
   currency: Currency
   onCommit: (pence: number | null) => Promise<void>
 }) {
+  const t = useT()
   // Caller passes `key={ym}` so this resets cleanly when the user navigates
   // to a different month.
   const [value, setValue] = useState(
@@ -622,7 +630,7 @@ function VariableAmountInput({
 
   return (
     <Input
-      {...amountInputAttrs(currency, true)}
+      {...amountInputAttrs(currency, true, t.currency.rupiahHint)}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={handleBlur}
@@ -648,6 +656,8 @@ function OneOffRow({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const { language } = useLanguage()
+  const t = useT()
   return (
     <div className="rounded-md border bg-card px-3 sm:px-4 py-3">
       <div className="flex items-center gap-2 sm:gap-3">
@@ -655,32 +665,37 @@ function OneOffRow({
           <div className="font-medium truncate">{item.name}</div>
           <div className="mt-0.5 flex items-center gap-2 text-xs sm:hidden">
             <span className="font-medium uppercase text-primary">
-              {item.category}
+              {t.categories[item.category]}
             </span>
             <span className="text-muted-foreground">·</span>
             <span className="text-muted-foreground tabular-nums">
-              {format(parseLocalISO(item.date), 'd MMM yyyy')}
+              {formatDate(item.date, language)}
             </span>
           </div>
         </div>
         <div className="hidden sm:block text-xs font-medium uppercase text-primary w-20 shrink-0">
-          {item.category}
+          {t.categories[item.category]}
         </div>
         <div className="hidden sm:block text-xs text-muted-foreground w-32 shrink-0 tabular-nums">
-          {format(parseLocalISO(item.date), 'd MMM yyyy')}
+          {formatDate(item.date, language)}
         </div>
         <div className="font-medium tabular-nums w-24 sm:w-28 shrink-0 text-right">
           {formatMoney(item.amount, flowCurrency(item))}
         </div>
         <div className="flex gap-0.5 sm:gap-1 shrink-0">
-          <Button variant="ghost" size="icon" onClick={onEdit} aria-label="Edit">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onEdit}
+            aria-label={t.common.edit}
+          >
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             onClick={onDelete}
-            aria-label="Delete"
+            aria-label={t.common.delete}
           >
             <Trash2 className="h-4 w-4" />
           </Button>

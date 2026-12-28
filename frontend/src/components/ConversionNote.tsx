@@ -1,4 +1,6 @@
 import { formatMoney } from '@/lib/currency'
+import { formatDayMonth } from '@/lib/format'
+import { useLanguage, useT } from '@/lib/language'
 import type { GbpIdrRate } from '@/lib/rates'
 
 // Shown under totals that mix currencies: which rate converted them, or why
@@ -10,28 +12,22 @@ export function ConversionNote({
   rate: GbpIdrRate | undefined
   isError: boolean
 }) {
+  const { language } = useLanguage()
+  const t = useT()
+
   if (!rate) {
     return (
       <p className="text-xs text-muted-foreground">
-        {isError
-          ? "Couldn't get an exchange rate, so totals can't be shown yet."
-          : 'Getting the exchange rate…'}
+        {isError ? t.currency.rateFailed : t.currency.rateLoading}
       </p>
     )
   }
   return (
     <p className="text-xs text-muted-foreground">
-      Converted at £1 = {formatMoney(rate.idrPerGbp * 100, 'IDR')} (ECB,{' '}
-      {prettyRateDate(rate.date)})
+      {t.currency.convertedAt(
+        formatMoney(rate.idrPerGbp * 100, 'IDR'),
+        formatDayMonth(rate.date, language),
+      )}
     </p>
   )
-}
-
-function prettyRateDate(ymd: string): string {
-  const [y, m, d] = ymd.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  })
 }

@@ -61,10 +61,12 @@ export function amountToInput(amount: number, currency: Currency): string {
 const RUPIAH_PATTERN = '[1-9][0-9]*|[1-9][0-9]{0,2}(\\.[0-9]{3})+'
 
 // Attributes for an amount <input>. Rupiah get a text input checked by
-// RUPIAH_PATTERN, because a number input empties "1.500.000".
+// RUPIAH_PATTERN, because a number input empties "1.500.000", and
+// `rupiahHint` (t.currency.rupiahHint) to say what it takes.
 export function amountInputAttrs(
   currency: Currency,
   allowZero: boolean,
+  rupiahHint: string,
 ): {
   type: 'text' | 'number'
   inputMode: 'numeric' | 'decimal'
@@ -80,7 +82,7 @@ export function amountInputAttrs(
       inputMode: 'numeric',
       placeholder: '0',
       pattern: allowZero ? `0|${RUPIAH_PATTERN}` : RUPIAH_PATTERN,
-      title: 'Whole rupiah, like 1500000 or 1.500.000',
+      title: rupiahHint,
     }
   }
   return {

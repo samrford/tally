@@ -7,6 +7,7 @@ import { routeTree } from './routeTree.gen'
 import { AuthProvider, useAuth } from './lib/auth'
 import { KeystoreProvider, useKeystore } from './lib/keystore'
 import { ThemeProvider } from './lib/theme'
+import { LanguageProvider } from './lib/language'
 import './index.css'
 
 const queryClient = new QueryClient()
@@ -45,13 +46,15 @@ function InnerApp() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <KeystoreProvider>
-            <InnerApp />
-          </KeystoreProvider>
-        </AuthProvider>
-      </QueryClientProvider>
+      <LanguageProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <KeystoreProvider>
+              <InnerApp />
+            </KeystoreProvider>
+          </AuthProvider>
+        </QueryClientProvider>
+      </LanguageProvider>
     </ThemeProvider>
   </StrictMode>,
 )

@@ -74,7 +74,7 @@ describe('amount inputs', () => {
 describe('rupiah input pattern', () => {
   // Browsers test a pattern against the whole value, with the v flag.
   function accepts(text: string, allowZero: boolean): boolean {
-    const { pattern } = amountInputAttrs('IDR', allowZero)
+    const { pattern } = amountInputAttrs('IDR', allowZero, 'hint')
     return new RegExp(`^(?:${pattern})$`, 'v').test(text)
   }
 

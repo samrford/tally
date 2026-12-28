@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { MainCurrencyPicker } from '@/components/MainCurrencyPicker'
 import { ConversionNote } from '@/components/ConversionNote'
 import { PageBackdrop } from '@/components/PageBackdrop'
@@ -25,6 +26,8 @@ import {
 import { amountForMonth, isActiveInMonth } from '@/lib/occurrences'
 import { flowCurrency, type MoneyAmount } from '@/lib/currency'
 import { useTotalsInMainCurrency } from '@/lib/totals'
+import { formatMonth } from '@/lib/format'
+import { useLanguage, useT } from '@/lib/language'
 
 export const Route = createFileRoute('/')({
   beforeLoad: ({ context, location }) => requireUnlocked(context, location),
@@ -36,19 +39,11 @@ function currentMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
-function prettyMonth(ym: string): string {
-  const [y, m] = ym.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-}
-
 function DashboardPage() {
   const { user, signOut } = useAuth()
   const { clearDek, dek } = useKeystore()
   const navigate = useNavigate()
+  const t = useT()
 
   const { data, isLoading } = useFlows(dek)
   const ym = currentMonth()
@@ -123,16 +118,17 @@ function DashboardPage() {
             <div>
               <h1 className="text-3xl font-bold leading-none">Tally</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Signed in as {user?.email}
+                {t.dashboard.signedInAs(user?.email ?? '')}
               </p>
             </div>
           </div>
           <div className="flex gap-2 ml-auto">
             <MainCurrencyPicker />
+            <LanguagePicker />
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="mr-2 h-4 w-4" />
-              Sign out
+              {t.dashboard.signOut}
             </Button>
           </div>
         </header>
@@ -141,7 +137,7 @@ function DashboardPage() {
           <StatCard
             to="/outgoings"
             icon={<ArrowUpCircle className="h-10 w-10" />}
-            title="Outgoings"
+            title={t.directions.out}
             total={outgoingsTotal}
             pendingEstimates={outgoingsPending}
             isLoading={isLoading}
@@ -150,7 +146,7 @@ function DashboardPage() {
           <StatCard
             to="/income"
             icon={<ArrowDownCircle className="h-10 w-10" />}
-            title="Income"
+            title={t.directions.in}
             total={incomeTotal}
             pendingEstimates={incomePending}
             isLoading={isLoading}
@@ -158,11 +154,11 @@ function DashboardPage() {
           />
           <ComingSoonCard
             icon={<PiggyBank className="h-10 w-10" />}
-            title="Savings"
+            title={t.dashboard.savings}
           />
           <ComingSoonCard
             icon={<Wallet className="h-10 w-10" />}
-            title="Pension"
+            title={t.dashboard.pension}
           />
         </div>
 
@@ -181,14 +177,13 @@ function DashboardPage() {
                   <Calculator className="h-7 w-7" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold">Salary calculator</h3>
+                  <h3 className="font-semibold">{t.taxCalc.title}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Work out take-home from gross salary, pension and other
-                    deductions — then save it as recurring income.
+                    {t.dashboard.salaryCalculatorDescription}
                   </p>
                 </div>
                 <span className="text-xs uppercase tracking-wide text-muted-foreground hidden sm:block">
-                  UK PAYE
+                  {t.dashboard.ukPaye}
                 </span>
               </CardContent>
             </Card>
@@ -216,6 +211,8 @@ function StatCard({
   isLoading: boolean
   ym: string
 }) {
+  const { language } = useLanguage()
+  const t = useT()
   return (
     <Link to={to} className="block group">
       <Card className="h-full transition-all group-hover:border-primary/50 group-hover:shadow-lg cursor-pointer">
@@ -223,7 +220,7 @@ function StatCard({
           <div className="flex items-start justify-between gap-3">
             <div className="text-primary">{icon}</div>
             <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              {prettyMonth(ym)}
+              {formatMonth(ym, language)}
             </span>
           </div>
           <h3 className="text-2xl font-semibold">{title}</h3>
@@ -240,9 +237,7 @@ function StatCard({
                 {pendingEstimates}
               </span>
               <span className="text-xs text-muted-foreground">
-                {pendingEstimates === 1
-                  ? 'variable estimate to update'
-                  : 'variable estimates to update'}
+                {t.dashboard.pendingEstimates(pendingEstimates)}
               </span>
             </div>
           )}
@@ -259,12 +254,15 @@ function ComingSoonCard({
   icon: React.ReactNode
   title: string
 }) {
+  const t = useT()
   return (
     <Card className="h-full opacity-50">
       <CardContent className="p-8 space-y-4">
         <div className="text-muted-foreground">{icon}</div>
         <h3 className="text-2xl font-semibold">{title}</h3>
-        <p className="text-sm text-muted-foreground">Coming soon</p>
+        <p className="text-sm text-muted-foreground">
+          {t.dashboard.comingSoon}
+        </p>
       </CardContent>
     </Card>
   )

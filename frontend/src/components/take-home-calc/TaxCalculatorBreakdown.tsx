@@ -1,6 +1,7 @@
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { formatGBP, formatGBPRounded } from '@/lib/format'
+import { useT } from '@/lib/language'
 import type { OtherDeduction, TaxBreakdown } from '@/lib/uk-tax'
 
 const formatPct = (n: number) =>
@@ -17,6 +18,7 @@ export function TaxCalculatorBreakdown({
   pensionPct,
   other,
 }: BreakdownProps) {
+  const t = useT()
   const b = breakdown
   const preTaxOther = other.filter((d) => d.preTax && d.monthly > 0)
   const postTaxOther = other.filter((d) => !d.preTax && d.monthly > 0)
@@ -34,30 +36,30 @@ export function TaxCalculatorBreakdown({
         <div className="flex items-end justify-between gap-4 pb-4 border-b">
           <div>
             <div className="text-xs uppercase tracking-wide text-muted-foreground">
-              Monthly take-home
+              {t.taxCalc.monthlyTakeHome}
             </div>
             <div className="text-4xl sm:text-5xl font-bold tabular-nums text-primary">
               {formatGBP(b.monthly.net)}
             </div>
             <div className="text-xs text-muted-foreground mt-1">
-              {formatGBP(b.netAnnual)} per year
+              {t.taxCalc.perYear(formatGBP(b.netAnnual))}
             </div>
           </div>
           <div className="text-right text-xs space-y-0.5">
             <div className="text-muted-foreground uppercase tracking-wide">
-              Effective tax + NI
+              {t.taxCalc.effectiveRate}
             </div>
             <div className="text-2xl font-semibold tabular-nums">
               {formatPct(b.effectiveRate)}
             </div>
-            <div className="text-muted-foreground">of gross</div>
+            <div className="text-muted-foreground">{t.taxCalc.ofGross}</div>
           </div>
         </div>
 
         <div className="space-y-1">
           <SummaryRow
-            label="Gross salary"
-            sublabel={pensionPct > 0 ? 'Before any deductions' : undefined}
+            label={t.taxCalc.grossSalary}
+            sublabel={pensionPct > 0 ? t.taxCalc.beforeDeductions : undefined}
             monthly={b.monthly.gross}
             annual={b.annualGross}
             tone="gross"
@@ -65,8 +67,8 @@ export function TaxCalculatorBreakdown({
 
           {b.monthly.pension > 0 && (
             <DeductionRow
-              label="Pension"
-              sublabel={`${pensionPct}% salary sacrifice`}
+              label={t.taxCalc.pension}
+              sublabel={t.taxCalc.pensionPercent(pensionPct)}
               monthly={b.monthly.pension}
               annual={b.pensionAnnual}
               percentOf={b.annualGross}
@@ -77,8 +79,8 @@ export function TaxCalculatorBreakdown({
           {preTaxOther.map((d) => (
             <DeductionRow
               key={d.id}
-              label={d.name.trim() || 'Pre-tax deduction'}
-              sublabel="Salary sacrifice"
+              label={d.name.trim() || t.taxCalc.preTaxDeduction}
+              sublabel={t.taxCalc.salarySacrifice}
               monthly={d.monthly}
               annual={d.monthly * 12}
               percentOf={b.annualGross}
@@ -88,7 +90,7 @@ export function TaxCalculatorBreakdown({
 
           {b.monthly.pension > 0 || preTaxOther.length > 0 ? (
             <SummaryRow
-              label="Taxable pay"
+              label={t.taxCalc.taxablePay}
               monthly={b.monthly.taxableGross}
               annual={b.taxableGross}
               tone="subtotal"
@@ -97,8 +99,8 @@ export function TaxCalculatorBreakdown({
 
           {b.monthly.incomeTax > 0 && (
             <DeductionRow
-              label="Income tax"
-              sublabel={`UK ${b.cfgLabel}`}
+              label={t.taxCalc.incomeTax}
+              sublabel={t.taxCalc.ukTaxYear(b.cfgLabel)}
               monthly={b.monthly.incomeTax}
               annual={b.incomeTaxAnnual}
               percentOf={b.annualGross}
@@ -108,8 +110,8 @@ export function TaxCalculatorBreakdown({
 
           {b.monthly.ni > 0 && (
             <DeductionRow
-              label="National Insurance"
-              sublabel="Class 1 employee"
+              label={t.taxCalc.nationalInsurance}
+              sublabel={t.taxCalc.niClass}
               monthly={b.monthly.ni}
               annual={b.niAnnual}
               percentOf={b.annualGross}
@@ -120,8 +122,8 @@ export function TaxCalculatorBreakdown({
           {postTaxOther.map((d) => (
             <DeductionRow
               key={d.id}
-              label={d.name.trim() || 'Post-tax deduction'}
-              sublabel="From take-home"
+              label={d.name.trim() || t.taxCalc.postTaxDeduction}
+              sublabel={t.taxCalc.fromTakeHome}
               monthly={d.monthly}
               annual={d.monthly * 12}
               percentOf={b.annualGross}
@@ -130,7 +132,7 @@ export function TaxCalculatorBreakdown({
           ))}
 
           <SummaryRow
-            label="Take-home pay"
+            label={t.taxCalc.takeHomePay}
             monthly={b.monthly.net}
             annual={b.netAnnual}
             tone="net"
@@ -142,32 +144,32 @@ export function TaxCalculatorBreakdown({
             gross={b.monthly.gross}
             segments={[
               {
-                label: 'Pension',
+                label: t.taxCalc.pension,
                 pence: b.monthly.pension,
                 color: 'bg-primary/40',
               },
               {
-                label: 'Other pre-tax',
+                label: t.taxCalc.barOtherPreTax,
                 pence: b.monthly.otherPreTax,
                 color: 'bg-primary/30',
               },
               {
-                label: 'Income tax',
+                label: t.taxCalc.incomeTax,
                 pence: b.monthly.incomeTax,
                 color: 'bg-primary/80',
               },
               {
-                label: 'NI',
+                label: t.taxCalc.barNi,
                 pence: b.monthly.ni,
                 color: 'bg-primary/60',
               },
               {
-                label: 'Other post-tax',
+                label: t.taxCalc.barOtherPostTax,
                 pence: b.monthly.otherPostTax,
                 color: 'bg-accent',
               },
               {
-                label: 'Take-home',
+                label: t.taxCalc.barTakeHome,
                 pence: b.monthly.net,
                 color: 'bg-foreground/80',
               },
@@ -192,6 +194,7 @@ function SummaryRow({
   annual: number
   tone: 'gross' | 'subtotal' | 'net'
 }) {
+  const t = useT()
   return (
     <div
       className={cn(
@@ -224,7 +227,7 @@ function SummaryRow({
           {formatGBP(monthly)}
         </div>
         <div className="text-xs text-muted-foreground tabular-nums">
-          {formatGBPRounded(annual)}/yr
+          {t.taxCalc.perYearShort(formatGBPRounded(annual))}
         </div>
       </div>
     </div>
@@ -246,6 +249,7 @@ function DeductionRow({
   percentOf: number
   accent: 'tax' | 'pension' | 'pretax' | 'other'
 }) {
+  const t = useT()
   const dotColor =
     accent === 'tax'
       ? 'bg-primary/80'
@@ -273,7 +277,7 @@ function DeductionRow({
           −{formatGBP(monthly)}
         </div>
         <div className="text-[11px] text-muted-foreground tabular-nums">
-          {formatGBPRounded(annual)}/yr · {formatPct(pct)}
+          {t.taxCalc.perYearShort(formatGBPRounded(annual))} · {formatPct(pct)}
         </div>
       </div>
     </div>
@@ -287,12 +291,13 @@ function DeductionsBar({
   gross: number
   segments: { label: string; pence: number; color: string }[]
 }) {
+  const t = useT()
   if (gross <= 0) return null
   const filtered = segments.filter((s) => s.pence > 0)
   return (
     <div className="space-y-2 pt-2">
       <div className="text-xs uppercase tracking-wide text-muted-foreground">
-        Where each £1 goes
+        {t.taxCalc.whereEachPoundGoes}
       </div>
       <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
         {filtered.map((s) => (

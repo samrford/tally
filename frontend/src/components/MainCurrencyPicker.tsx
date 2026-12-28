@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/select'
 import { CURRENCIES, currencySymbol, type Currency } from '@/lib/currency'
 import { useKeystore } from '@/lib/keystore'
+import { useT } from '@/lib/language'
 import { useSaveSettings, useSettings } from '@/lib/settings'
 
 // The currency totals are shown in. Saved in the person's encrypted
@@ -16,6 +17,7 @@ export function MainCurrencyPicker() {
   const { dek } = useKeystore()
   const { data: settings } = useSettings(dek)
   const save = useSaveSettings(dek)
+  const t = useT()
 
   if (!settings) {
     return null
@@ -24,7 +26,7 @@ export function MainCurrencyPicker() {
   const handleChange = (value: string) => {
     save.mutate(
       { ...settings, mainCurrency: value as Currency },
-      { onError: () => toast.error("Couldn't save your main currency") },
+      { onError: () => toast.error(t.currency.mainCurrencySaveFailed) },
     )
   }
 
@@ -36,8 +38,8 @@ export function MainCurrencyPicker() {
     >
       <SelectTrigger
         className="w-[92px]"
-        aria-label="Main currency"
-        title="Totals are shown in this currency"
+        aria-label={t.currency.mainCurrency}
+        title={t.currency.mainCurrencyHint}
       >
         <SelectValue />
       </SelectTrigger>

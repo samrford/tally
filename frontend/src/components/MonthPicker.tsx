@@ -2,42 +2,14 @@ import { useState } from 'react'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { formatMonth, shortMonthNames } from '@/lib/format'
+import { useLanguage, useT } from '@/lib/language'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
-
-const MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-]
-
-const MONTH_LONG = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
 
 function ymToParts(ym: string): { year: number; month: number } {
   const [y, m] = ym.split('-').map(Number)
@@ -46,11 +18,6 @@ function ymToParts(ym: string): { year: number; month: number } {
 
 function partsToYm(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, '0')}`
-}
-
-function prettyYM(ym: string): string {
-  const { year, month } = ymToParts(ym)
-  return `${MONTH_LONG[month - 1]} ${year}`
 }
 
 interface MonthPickerProps {
@@ -66,6 +33,8 @@ export function MonthPicker({
   className,
   ariaLabel,
 }: MonthPickerProps) {
+  const { language } = useLanguage()
+  const t = useT()
   const [open, setOpen] = useState(false)
   const selected = ymToParts(value)
   const [viewYear, setViewYear] = useState(selected.year)
@@ -93,7 +62,7 @@ export function MonthPicker({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4 opacity-60 shrink-0" />
-          {prettyYM(value)}
+          {formatMonth(value, language)}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-3" align="start">
@@ -104,7 +73,7 @@ export function MonthPicker({
             size="icon"
             className="size-7 opacity-60 hover:opacity-100"
             onClick={() => setViewYear((y) => y - 1)}
-            aria-label="Previous year"
+            aria-label={t.monthPicker.previousYear}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -115,13 +84,13 @@ export function MonthPicker({
             size="icon"
             className="size-7 opacity-60 hover:opacity-100"
             onClick={() => setViewYear((y) => y + 1)}
-            aria-label="Next year"
+            aria-label={t.monthPicker.nextYear}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
         <div className="grid grid-cols-3 gap-1">
-          {MONTHS.map((label, idx) => {
+          {shortMonthNames(language).map((label, idx) => {
             const m = idx + 1
             const isSelected = viewYear === selected.year && m === selected.month
             const isCurrent = viewYear === currentYear && m === currentMonth

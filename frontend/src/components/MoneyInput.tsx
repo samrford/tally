@@ -12,6 +12,7 @@ import {
   currencySymbol,
   type Currency,
 } from '@/lib/currency'
+import { useT } from '@/lib/language'
 
 // An amount input with its currency picker in front of it.
 export function MoneyInput({
@@ -31,6 +32,8 @@ export function MoneyInput({
   allowZero: boolean
   currencyLocked?: boolean
 }) {
+  const t = useT()
+
   return (
     <div className="flex">
       <Select
@@ -40,7 +43,7 @@ export function MoneyInput({
       >
         <SelectTrigger
           className="w-16 shrink-0 rounded-r-none border-r-0"
-          aria-label="Currency"
+          aria-label={t.currency.currency}
         >
           <SelectValue />
         </SelectTrigger>
@@ -54,7 +57,7 @@ export function MoneyInput({
       </Select>
       <Input
         id={id}
-        {...amountInputAttrs(currency, allowZero)}
+        {...amountInputAttrs(currency, allowZero, t.currency.rupiahHint)}
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         className="rounded-l-none"

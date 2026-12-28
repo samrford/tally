@@ -8,10 +8,12 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { PageBackdrop } from '@/components/PageBackdrop'
 import { TaxCalculatorInputs } from '@/components/take-home-calc/TaxCalculatorInputs'
 import { TaxCalculatorBreakdown } from '@/components/take-home-calc/TaxCalculatorBreakdown'
 import { useKeystore } from '@/lib/keystore'
+import { useT } from '@/lib/language'
 import { formatGBP, todayISO } from '@/lib/format'
 import { useCreateFlow, type RecurringPlain } from '@/lib/flows'
 import {
@@ -39,11 +41,12 @@ export function TaxCalculatorPage() {
   const { dek } = useKeystore()
   const navigate = useNavigate()
   const create = useCreateFlow(dek)
+  const t = useT()
 
   const [annualGrossInput, setAnnualGrossInput] = useState('')
   const [pensionInput, setPensionInput] = useState('')
   const [other, setOther] = useState<OtherDeduction[]>([])
-  const [name, setName] = useState('Salary')
+  const [name, setName] = useState(t.taxCalc.defaultName)
   const [saving, setSaving] = useState(false)
 
   const annualGrossPence = parseAnnualGross(annualGrossInput)
@@ -77,18 +80,18 @@ export function TaxCalculatorPage() {
 
   const handleSaveAsIncome = async () => {
     if (!dek) {
-      toast.error('Locked — please unlock first')
+      toast.error(t.taxCalc.lockedError)
       return
     }
     if (breakdown.monthly.net <= 0) {
-      toast.error('Net take-home must be greater than zero')
+      toast.error(t.taxCalc.notPositiveError)
       return
     }
     setSaving(true)
     const plain: RecurringPlain = {
       kind: 'recurring',
       direction: 'in',
-      name: name.trim() || 'Salary',
+      name: name.trim() || t.taxCalc.defaultName,
       amount: breakdown.monthly.net,
       category: 'salary',
       frequency: { period: 1, unit: 'month' },
@@ -96,11 +99,11 @@ export function TaxCalculatorPage() {
     }
     try {
       await create.mutateAsync(plain)
-      toast.success('Saved as recurring income')
+      toast.success(t.taxCalc.saved)
       navigate({ to: '/income' })
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : 'Failed to save income',
+        err instanceof Error ? err.message : t.taxCalc.saveFailed,
       )
       setSaving(false)
     }
@@ -115,25 +118,24 @@ export function TaxCalculatorPage() {
           <Button asChild variant="ghost" size="sm">
             <Link to="/">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Dashboard
+              {t.common.dashboard}
             </Link>
           </Button>
-          <ThemeToggle />
+          <div className="flex gap-2">
+            <LanguagePicker />
+            <ThemeToggle />
+          </div>
         </header>
 
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-primary">
             <Calculator className="h-6 w-6" />
             <span className="text-xs uppercase tracking-wide font-medium">
-              UK tax year {breakdown.cfgLabel} · England, Wales & NI
+              {t.taxCalc.taxYear(breakdown.cfgLabel)}
             </span>
           </div>
-          <h1 className="text-3xl font-bold">Salary calculator</h1>
-          <p className="text-sm text-muted-foreground">
-            Enter your gross salary and pre-tax deductions. We&apos;ll work
-            out your tax, NI, and monthly take-home — then you can save it
-            straight to your income.
-          </p>
+          <h1 className="text-3xl font-bold">{t.taxCalc.title}</h1>
+          <p className="text-sm text-muted-foreground">{t.taxCalc.intro}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -165,7 +167,7 @@ export function TaxCalculatorPage() {
                 <CardContent className="pt-12 pb-12 text-center space-y-3">
                   <Wallet className="h-10 w-10 mx-auto text-muted-foreground/50" />
                   <p className="text-sm text-muted-foreground">
-                    Enter your gross salary to see the breakdown.
+                    {t.taxCalc.emptyState}
                   </p>
                 </CardContent>
               </Card>
@@ -175,16 +177,13 @@ export function TaxCalculatorPage() {
               <Card>
                 <CardContent className="pt-6 space-y-4">
                   <div className="space-y-1">
-                    <Label htmlFor="save-name">
-                      Save as recurring income
-                    </Label>
+                    <Label htmlFor="save-name">{t.taxCalc.saveTitle}</Label>
                     <p className="text-xs text-muted-foreground">
-                      Adds your net monthly take-home of{' '}
+                      {t.taxCalc.saveHint.before}{' '}
                       <span className="font-semibold text-foreground tabular-nums">
                         {formatGBP(breakdown.monthly.net)}
                       </span>{' '}
-                      — what actually lands in your bank after tax, NI and
-                      deductions — starting today.
+                      {t.taxCalc.saveHint.after}
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -192,7 +191,7 @@ export function TaxCalculatorPage() {
                       id="save-name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="Salary"
+                      placeholder={t.taxCalc.defaultName}
                       className="flex-1"
                     />
                     <Button
@@ -203,7 +202,7 @@ export function TaxCalculatorPage() {
                       {saving && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
-                      Save as income
+                      {t.taxCalc.saveButton}
                     </Button>
                   </div>
                 </CardContent>
